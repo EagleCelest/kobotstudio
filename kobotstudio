@@ -1,0 +1,1683 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KoboStudio — Plataforma Universal de Cobots (Single-File App)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#0037B0', 'on-primary': '#FFFFFF', 'primary-container': '#1D4ED8', 'on-primary-container': '#FFFFFF',
+            'primary-tint': '#EFEFFF', 'on-primary-tint': '#002682',
+            'secondary': '#A73A00', 'on-secondary': '#FFFFFF', 'secondary-container': '#FFDBCE', 'on-secondary-container': '#571A00',
+            'success': '#15803D', 'on-success': '#FFFFFF', 'success-container': '#DCFCE7', 'on-success-container': '#14532D',
+            'warning': '#B45309', 'on-warning': '#FFFFFF', 'warning-container': '#FEF3C7', 'on-warning-container': '#78350F',
+            'error': '#BA1A1A', 'on-error': '#FFFFFF', 'error-container': '#FFDAD6', 'on-error-container': '#93000A',
+            'background': '#F8FAFC', 'on-background': '#1A1B23',
+            'surface': '#FAF8FF', 'surface-container-lowest': '#FFFFFF', 'surface-container-low': '#F3F2FE',
+            'surface-container': '#EDEDF9', 'surface-container-high': '#E8E7F3', 'surface-container-highest': '#E2E1ED',
+            'on-surface': '#1A1B23', 'on-surface-variant': '#434655',
+            'outline': '#747686', 'outline-variant': '#C4C5D7',
+            'inverse-surface': '#2E3039', 'inverse-on-surface': '#F0F0FB', 'inverse-primary': '#B7C4FF'
+          },
+          borderRadius: { 'sm': '4px', 'DEFAULT': '8px', 'md': '10px', 'lg': '14px', 'full': '9999px' },
+          spacing: { 'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px' },
+          fontFamily: {
+            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Geist"', 'sans-serif'],
+            'label': ['"Geist"', 'sans-serif'],
+            'mono': ['"Geist Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-md': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '16px', fontWeight: '600' }],
+            'mono-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+            'mono-sm': ['11px', { lineHeight: '16px', fontWeight: '500' }]
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+    input[type="range"] { accent-color: #0037B0; }
+    [hidden] { display: none !important; }
+
+    /* Full Real Dark Mode Support */
+    body.dark-theme { background-color: #11131C !important; color: #F0F0FB !important; }
+    body.dark-theme .bg-surface-container-lowest { background-color: #1A1D29 !important; }
+    body.dark-theme .bg-surface-container-low { background-color: #232738 !important; }
+    body.dark-theme .bg-surface-container { background-color: #2A2F42 !important; }
+    body.dark-theme .bg-primary-tint { background-color: #1E2C5C !important; color: #DCE4FF !important; }
+    body.dark-theme .text-on-primary-tint { color: #DCE4FF !important; }
+    body.dark-theme .text-on-surface,
+    body.dark-theme .text-on-background { color: #F0F0FB !important; }
+    body.dark-theme .text-on-surface-variant { color: #B4B8CE !important; }
+    body.dark-theme .border-outline-variant { border-color: #363B52 !important; }
+    body.dark-theme select { background-color: #232738 !important; color: #F0F0FB !important; border-color: #363B52 !important; }
+    body.dark-theme svg rect[fill="#F3F2FE"],
+    body.dark-theme svg rect[fill="#FAF8FF"] { fill: #1E2230 !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Unified Top Bar (Compacta y responsiva) -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div class="flex flex-wrap items-center gap-gutter-md min-w-0">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-9 h-9 shrink-0 rounded bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-gutter-xs flex-wrap">
+              <h1 class="font-headline text-headline-md text-on-surface">KoboStudio</h1>
+              <span data-i18n="badge6" class="px-gutter-sm py-gutter-xs rounded-full bg-primary-tint text-on-primary-tint font-label text-label-sm">6-Ejes Universal</span>
+            </div>
+            <button id="app-subtitle" type="button" data-i18n="subtitle" class="text-left font-body text-body-sm text-primary hover:underline cursor-pointer truncate max-w-full block">EagleCelest Core · Programa una vez · Exporta a cualquier marca →</button>
+          </div>
+        </div>
+
+        <nav aria-label="Vistas principales" class="flex flex-wrap items-center gap-gutter-xs sm:pl-gutter-md sm:border-l border-outline-variant">
+          <button type="button" data-view="home" data-i18n="navHome" class="app-nav-btn px-gutter-sm py-gutter-xs rounded bg-primary-tint text-on-primary-tint font-label text-label-sm">Inicio</button>
+          <button type="button" data-view="sim" data-i18n="navSim" class="app-nav-btn px-gutter-sm py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm">Simulador</button>
+          <button type="button" data-view="learn" data-i18n="navLearn" class="app-nav-btn px-gutter-sm py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm">Aprendizaje</button>
+          <button type="button" data-view="export" data-i18n="navExport" class="app-nav-btn px-gutter-sm py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm">Exportar</button>
+          <button id="nav-btn-pendant" type="button" data-view="pendant" data-i18n="navPendant" hidden class="app-nav-btn px-gutter-sm py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm">Mando táctil</button>
+        </nav>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-xs">
+        <div class="inline-flex items-center p-gutter-xs rounded-full bg-surface-container border border-outline-variant" role="group" aria-label="Idioma">
+          <button id="btn-lang-es" type="button" class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant">ES</button>
+          <button id="btn-lang-en" type="button" class="px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm">EN</button>
+        </div>
+
+        <button id="btn-theme-toggle" type="button" aria-label="Tema claro u oscuro" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant text-on-surface">
+          <span id="theme-icon" class="material-symbols-outlined text-[18px]">dark_mode</span>
+        </button>
+
+        <div class="inline-flex items-center p-gutter-xs rounded-full bg-surface-container border border-outline-variant">
+          <button id="btn-mode-learn" type="button" data-i18n="modeLearn" class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant">Modo aprendizaje</button>
+          <button id="btn-mode-pro" type="button" data-i18n="modePro" class="px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm">Modo pro</button>
+        </div>
+
+        <span id="credits-pill" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-mono text-mono-sm">Gratis</span>
+      </div>
+    </header>
+
+    <!-- VIEW 0: ENTRADA / HUB DE PROYECTO -->
+    <section id="view-home" class="app-view flex-1 p-gutter-md lg:p-gutter-lg max-w-6xl w-full mx-auto flex flex-col gap-gutter-lg">
+      <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+        <span data-i18n="homeEyebrow" class="font-label text-label-sm text-primary uppercase tracking-wider">Entrada · KoboStudio</span>
+        <h2 data-i18n="homeTitle" class="font-headline text-headline-md text-on-surface">Elige cómo empezar tu práctica o proyecto</h2>
+        <p data-i18n="homeIntro" class="font-body text-body-md text-on-surface-variant">Empieza gratis en Modo Aprendizaje, o usa el Modo Pro con créditos flexibles que solo se descuentan al exportar o conectar un cobot real.</p>
+      </div>
+
+      <!-- Modalidad: Aprendizaje Gratis vs Modo Pro con Créditos -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <div class="rounded-md bg-surface-container-lowest border border-primary p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <h3 data-i18n="homeLearnTitle" class="font-title text-title-md text-on-surface">Modo Aprendizaje</h3>
+              <span data-i18n="homeFreeBadge" class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">Gratis</span>
+            </div>
+            <p data-i18n="homeLearnDesc" class="font-body text-body-sm text-on-surface-variant">Simulador completo 2D/Vista dividida, piezas configurables, guías de contorno, rutas de aprendizaje y código común KoboIR sin límite.</p>
+          </div>
+          <button id="btn-home-start-learn" type="button" data-i18n="homeLearnBtn" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-sm self-start">Empezar en Aprendizaje →</button>
+        </div>
+
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <h3 data-i18n="homeProTitle" class="font-title text-title-md text-on-surface">Modo Pro · Pago por uso</h3>
+              <span id="home-credits-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-primary-tint text-on-primary-tint font-mono text-mono-sm">12 créditos</span>
+            </div>
+            <p data-i18n="homeProDesc" class="font-body text-body-sm text-on-surface-variant">Desbloquea Mando táctil de taller, control articular J1–J6 y exportación directa a cobots reales. Los créditos no caducan y solo se gastan al usarlos.</p>
+            <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+              <button id="btn-buy-10" type="button" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface">+10 cr · 4,90 €</button>
+              <button id="btn-buy-50" type="button" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface">+50 cr · 19,90 €</button>
+            </div>
+          </div>
+          <button id="btn-home-start-pro" type="button" data-i18n="homeProBtn" class="px-gutter-md py-gutter-sm rounded bg-surface-container-low border border-primary text-primary font-label text-label-sm self-start">Entrar en Modo Pro →</button>
+        </div>
+      </div>
+
+      <!-- Preparar proyecto: Nuevo / Guardado / Importar -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h3 data-i18n="homeNewTitle" class="font-title text-title-md text-on-surface">Nuevo proyecto</h3>
+          <p data-i18n="homeNewDesc" class="font-body text-body-sm text-on-surface-variant">Escoge tu brazo, herramienta y pieza antes de entrar al simulador (podrás cambiarlos dentro).</p>
+          <select id="home-cobot-select" aria-label="Brazo en inicio" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+            <option value="generic" data-i18n="cobotGeneric">Genérico 6-Ejes (10 kg)</option>
+            <option value="ur10e">UR10e (12.5 kg)</option>
+            <option value="fanuc">FANUC CRX-10iA (10 kg)</option>
+            <option value="abb">ABB GoFa (5 kg)</option>
+            <option value="kuka">KUKA LBR iisy (3 kg)</option>
+          </select>
+          <select id="home-tool-select" aria-label="Herramienta en inicio" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+            <option value="gripper" data-i18n="toolGripperOpt">Pinza 2F-85 (+145 mm)</option>
+            <option value="vacuum" data-i18n="toolVacuumOpt">Ventosa Vacío (+110 mm)</option>
+            <option value="weld" data-i18n="toolWeldOpt">Punta Soldadura (+185 mm)</option>
+            <option value="probe" data-i18n="toolProbeOpt">Punta Calibración (+95 mm)</option>
+          </select>
+          <select id="home-piece-select" aria-label="Pieza en inicio" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+            <option value="square" data-i18n="pieceSquare">Pieza: Cuadrada</option>
+            <option value="circle" data-i18n="pieceCircle">Pieza: Redonda</option>
+            <option value="rect" data-i18n="pieceRect">Pieza: Rectangular</option>
+          </select>
+          <button id="btn-home-new-project" type="button" data-i18n="homeOpenSimBtn" class="mt-auto px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-sm">Abrir en Simulador →</button>
+        </div>
+
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h3 data-i18n="homeSavedTitle" class="font-title text-title-md text-on-surface">Proyectos guardados</h3>
+          <p data-i18n="homeSavedDesc" class="font-body text-body-sm text-on-surface-variant">Retoma una práctica preparada con un clic.</p>
+          <button type="button" data-saved-preset="pick" class="saved-proj-btn text-left p-gutter-sm rounded bg-surface-container-low border border-outline-variant hover:border-primary flex flex-col gap-gutter-xs">
+            <strong class="font-label text-label-sm text-on-surface">Pick &amp; Place · Pinza 2F-85</strong>
+            <span class="font-mono text-mono-sm text-on-surface-variant">UR10e · Cuadrada · 4 puntos</span>
+          </button>
+          <button type="button" data-saved-preset="rounded" class="saved-proj-btn text-left p-gutter-sm rounded bg-surface-container-low border border-outline-variant hover:border-primary flex flex-col gap-gutter-xs">
+            <strong class="font-label text-label-sm text-on-surface">Contorno curvo · Soldadura</strong>
+            <span class="font-mono text-mono-sm text-on-surface-variant">FANUC · Rectangular · Guía curva</span>
+          </button>
+        </div>
+
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 data-i18n="homeImportTitle" class="font-title text-title-md text-on-surface">Importar proyecto</h3>
+            <p data-i18n="homeImportDesc" class="font-body text-body-sm text-on-surface-variant">Carga una plantilla externa (.json o .svg) para calcar o simular el recorrido del cobot directamente.</p>
+          </div>
+          <button id="btn-home-import" type="button" data-i18n="homeImportBtn" class="px-gutter-md py-gutter-sm rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Importar (.json / .svg) →</button>
+        </div>
+      </div>
+
+      <!-- Feedback directo -->
+      <div class="rounded-md bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+        <p data-i18n="homeFeedbackText" class="font-body text-body-sm text-on-surface-variant">¿Probaste KoboStudio en clase o taller? Cuéntanos qué mejorarías en kobotstudio.feedback@gmail.com</p>
+        <a href="mailto:kobotstudio.feedback@gmail.com?subject=Feedback%20KoboStudio" data-i18n="homeFeedbackBtn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant text-primary font-label text-label-sm hover:border-primary">Enviar feedback →</a>
+      </div>
+    </section>
+
+    <!-- VIEW 1: SIMULADOR -->
+    <section id="view-sim" hidden class="app-view flex-1 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md p-gutter-sm">
+      <div class="lg:col-span-9 flex flex-col gap-gutter-md">
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant overflow-hidden flex flex-col">
+          <!-- Barra de celda (Brazo, Herramienta, Pieza) -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-container-lowest border-b border-outline-variant">
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <select id="cobot-model" aria-label="Modelo de cobot" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+                <option value="generic" data-i18n="cobotGeneric">Genérico 6-Ejes (10 kg)</option>
+                <option value="ur10e">UR10e (12.5 kg)</option>
+                <option value="fanuc">FANUC CRX-10iA (10 kg)</option>
+                <option value="abb">ABB GoFa (5 kg)</option>
+                <option value="kuka">KUKA LBR iisy (3 kg)</option>
+              </select>
+
+              <select id="tool-select" aria-label="Herramienta TCP" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+                <option value="gripper" data-i18n="toolGripperOpt">Pinza 2F-85 (+145 mm)</option>
+                <option value="vacuum" data-i18n="toolVacuumOpt">Ventosa Vacío (+110 mm)</option>
+                <option value="weld" data-i18n="toolWeldOpt">Punta Soldadura (+185 mm)</option>
+                <option value="probe" data-i18n="toolProbeOpt">Punta Calibración (+95 mm)</option>
+              </select>
+
+              <select id="piece-shape-select" aria-label="Forma de pieza" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+                <option value="square" data-i18n="pieceSquare">Pieza: Cuadrada</option>
+                <option value="circle" data-i18n="pieceCircle">Pieza: Redonda</option>
+                <option value="rect" data-i18n="pieceRect">Pieza: Rectangular</option>
+              </select>
+            </div>
+            <button id="btn-back-home" type="button" data-i18n="backHomeBtn" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface-variant font-label text-label-sm">← Cambiar proyecto</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-container-low border-b border-outline-variant">
+            <div class="flex items-center gap-gutter-sm">
+              <span id="safety-status-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-[14px]">verified_user</span>
+                <span id="safety-status-text" data-i18n="safeOk">Zona segura OK</span>
+              </span>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                <span id="hud-frame-prefix">Base:</span> <strong id="hud-tcp-coords" class="text-on-surface"><span class="text-error">X 340.0</span> · <span class="text-success">Y 0.0</span> · <span class="text-primary">Z 280.0</span> mm</strong>
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <div class="inline-flex items-center p-gutter-xs rounded bg-surface-container border border-outline-variant">
+                <button id="btn-view-front" type="button" data-i18n="viewFront" class="px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant">Frontal</button>
+                <button id="btn-view-top" type="button" data-i18n="viewTop" class="px-gutter-sm py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-sm">Superior</button>
+                <button id="btn-view-split" type="button" data-i18n="viewSplit" class="px-gutter-sm py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-sm">Dividida</button>
+              </div>
+              <button id="btn-freedrive" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm">
+                <span class="material-symbols-outlined text-[16px] text-primary">back_hand</span>
+                <span id="freedrive-label" data-i18n="freedrive">Freno libre</span>
+              </button>
+              <button id="btn-toggle-sphere" type="button" data-i18n="sphere" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm">Esfera</button>
+              <button id="btn-toggle-safety" type="button" data-i18n="safetyZone" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm">Área segura</button>
+              <div class="inline-flex items-center rounded bg-surface-container-lowest border border-outline-variant">
+                <button id="btn-piece-closer" type="button" data-i18n="pieceCloser" title="Acercar pieza" class="px-gutter-sm py-gutter-xs text-on-surface font-label text-label-sm border-r border-outline-variant">◄ Pieza</button>
+                <button id="btn-piece-farther" type="button" data-i18n="pieceFarther" title="Alejar pieza" class="px-gutter-sm py-gutter-xs text-on-surface font-label text-label-sm">Pieza ►</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secuencia de práctica en la parte superior (1. Preparar · 2. Trazar · 3. Probar) -->
+          <div id="template-builder-bar" class="px-gutter-md py-gutter-xs bg-surface-container-lowest border-b border-outline-variant flex flex-col gap-gutter-xs">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <span data-i18n="tplStep1" class="font-label text-label-sm text-on-surface-variant">1. Preparar:</span>
+                <button id="btn-tpl-new" type="button" data-i18n="tplNew" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Nuevo proyecto</button>
+                <select id="template-preset" aria-label="Guía de práctica" class="rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface py-gutter-xs px-gutter-sm">
+                  <option value="none" data-i18n="tplPresetCustom">Dibujo libre (vacío)</option>
+                  <option value="rounded" data-i18n="tplPresetRounded">Guía: Rectángulo curvo</option>
+                  <option value="oval" data-i18n="tplPresetOval">Guía: Pista ovalada</option>
+                </select>
+                <span class="h-4 w-px bg-outline-variant mx-gutter-xs hidden sm:inline-block"></span>
+                <span data-i18n="tplStep2" class="font-label text-label-sm text-on-surface-variant">2. Trazar:</span>
+                <button id="btn-tpl-line" type="button" data-i18n="tplAddLine" class="px-gutter-sm py-gutter-xs rounded bg-primary-tint text-on-primary-tint border border-primary font-label text-label-sm">+ Recta (MoveL)</button>
+                <button id="btn-tpl-curve" type="button" data-i18n="tplAddCurve" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">+ Curva (2 pts)</button>
+                <button id="btn-tpl-undo" type="button" data-i18n="tplUndo" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">↶ Atrás</button>
+                <button id="btn-tpl-close" type="button" data-i18n="tplCloseP1" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Cerrar en P1</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <span data-i18n="tplStep3" class="font-label text-label-sm text-on-surface-variant">3. Probar:</span>
+                <button id="btn-tpl-run" type="button" data-i18n="tplRun" class="px-gutter-sm py-gutter-xs rounded bg-primary text-on-primary font-label text-label-sm">Seguir plantilla</button>
+                <input id="input-tpl-import" type="file" accept=".json,.svg" class="hidden">
+                <button id="btn-tpl-import" type="button" data-i18n="tplImport" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Importar (.json/.svg)</button>
+                <button id="btn-tpl-export" type="button" data-i18n="tplExport" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Copiar plantilla</button>
+              </div>
+            </div>
+            <p id="tpl-status" class="font-mono text-mono-sm text-on-surface-variant">Mesa vacía · Toca la Vista Superior para marcar P1 o elige una Guía de práctica.</p>
+          </div>
+
+          <div id="viewport-canvas-area" class="relative bg-surface-container-lowest min-h-[420px] flex items-center justify-center p-0">
+            <svg id="cobot-svg" viewBox="85 40 590 340" class="w-full h-auto select-none" role="img" aria-label="Vista frontal del cobot de 6 ejes">
+              <defs>
+                <pattern id="grid-pattern" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E2E1ED" stroke-width="1"></path></pattern>
+                <pattern id="subgrid-pattern" width="160" height="160" patternUnits="userSpaceOnUse"><rect width="160" height="160" fill="url(#grid-pattern)"></rect><path d="M 160 0 L 0 0 0 160" fill="none" stroke="#C4C5D7" stroke-width="1.2"></path></pattern>
+              </defs>
+              <rect x="0" y="0" width="760" height="420" fill="url(#subgrid-pattern)"></rect>
+              <g id="support-table-layer">
+                <rect x="145" y="292" width="490" height="14" rx="2" fill="#E2E1ED" stroke="#434655" stroke-width="1.5"></rect>
+                <rect x="165" y="306" width="12" height="52" fill="#747686"></rect><rect x="603" y="306" width="12" height="52" fill="#747686"></rect>
+                <rect x="535" y="286" width="70" height="6" rx="1" fill="#C4C5D7" stroke="#434655" stroke-width="1"></rect>
+              </g>
+              <g id="reach-sphere-layer">
+                <circle id="reach-sphere-outer" cx="230" cy="256" r="285" fill="#1D4ED8" fill-opacity="0.04" stroke="#1D4ED8" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6 6"></circle>
+                <circle id="reach-sphere-danger" cx="230" cy="256" r="68" fill="#A73A00" fill-opacity="0.05" stroke="#A73A00" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="3 4"></circle>
+              </g>
+              <g id="safety-zone-layer">
+                <rect id="safety-zone-rect" x="220" y="70" width="380" height="270" rx="8" fill="#FFDBCE" fill-opacity="0.18" stroke="#A73A00" stroke-width="2" stroke-dasharray="8 5"></rect>
+              </g>
+              <path id="trajectory-path" d="M 340 185 Q 430 130 500 220 T 545 275" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="6 4"></path>
+              <g id="workpiece-group" transform="translate(490, 266)" class="cursor-ew-resize" style="touch-action:none">
+                <rect id="piece-cube" x="-13" y="0" width="26" height="26" rx="3" fill="#B7C4FF" stroke="#0037B0" stroke-width="1.8"></rect>
+              </g>
+              <g id="cobot-base" transform="translate(230, 292)">
+                <rect x="-32" y="-12" width="64" height="12" rx="3" fill="#2E3039"></rect><rect x="-20" y="-36" width="40" height="24" rx="4" fill="#434655"></rect>
+                <circle cx="0" cy="-36" r="14" fill="#0037B0" stroke="#FFFFFF" stroke-width="2"></circle>
+                <text x="-10" y="-32" fill="#FFFFFF" font-family="Geist Mono, monospace" font-size="9" font-weight="700">J1↻</text>
+                <line x1="0" y1="-6" x2="36" y2="-6" stroke="#BA1A1A" stroke-width="2.5"></line><text x="39" y="-3" fill="#BA1A1A" font-family="Geist Mono, monospace" font-size="10" font-weight="700">X</text>
+                <line x1="0" y1="-6" x2="0" y2="-42" stroke="#0037B0" stroke-width="2.5"></line><text x="-12" y="-44" fill="#0037B0" font-family="Geist Mono, monospace" font-size="10" font-weight="700">Z</text>
+                <circle cx="0" cy="-6" r="4" fill="#15803D" stroke="#FFFFFF" stroke-width="1.5"></circle>
+              </g>
+              <g id="cobot-arm-dynamic">
+                <line id="link-1" x1="230" y1="256" x2="280" y2="155" stroke="#CCFBF1" stroke-width="22" stroke-linecap="round"></line>
+                <line id="link-1-outline" x1="230" y1="256" x2="280" y2="155" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round"></line>
+                <circle id="joint-j2" cx="230" cy="256" r="12" fill="#0D9488" stroke="#FFFFFF" stroke-width="2"></circle>
+                <line id="link-2" x1="280" y1="155" x2="340" y2="159" stroke="#FEF3C7" stroke-width="18" stroke-linecap="round"></line>
+                <line id="link-2-outline" x1="280" y1="155" x2="340" y2="159" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"></line>
+                <circle id="joint-j3" cx="280" cy="155" r="11" fill="#D97706" stroke="#FFFFFF" stroke-width="2"></circle>
+                <line id="link-3" x1="340" y1="159" x2="340" y2="185" stroke="#7C3AED" stroke-width="12" stroke-linecap="round"></line>
+                <circle id="joint-j4" cx="340" cy="159" r="9" fill="#7C3AED" stroke="#FFFFFF" stroke-width="2"></circle>
+                <g id="tcp-group" transform="translate(340, 185)">
+                  <g id="tool-shape-layer">
+                    <rect x="-14" y="0" width="28" height="10" rx="2" fill="#2E3039"></rect>
+                    <rect x="-13" y="10" width="5" height="16" rx="1" fill="#434655"></rect><rect x="8" y="10" width="5" height="16" rx="1" fill="#434655"></rect>
+                  </g>
+                  <circle id="collision-marker" cx="0" cy="26" r="14" fill="#BA1A1A" fill-opacity="0.2" stroke="#BA1A1A" stroke-width="2" style="display:none"></circle>
+                  <line x1="0" y1="26" x2="28" y2="26" stroke="#BA1A1A" stroke-width="2.5"></line><text x="31" y="29" fill="#BA1A1A" font-family="Geist Mono, monospace" font-size="10" font-weight="700">X</text>
+                  <line x1="0" y1="26" x2="0" y2="54" stroke="#0037B0" stroke-width="2.5"></line><text x="-4" y="65" fill="#0037B0" font-family="Geist Mono, monospace" font-size="10" font-weight="700">Z</text>
+                  <circle cx="0" cy="26" r="5" fill="#FD651E" stroke="#FFFFFF" stroke-width="2"></circle>
+                </g>
+              </g>
+            </svg>
+
+            <svg id="cobot-top-svg" viewBox="85 40 590 340" class="hidden w-full h-auto select-none border-l border-outline-variant/40" role="img" aria-label="Vista superior X-Y del cobot">
+              <rect x="0" y="0" width="760" height="420" fill="url(#subgrid-pattern)"></rect>
+              <g id="view-top-layer" class="cursor-crosshair">
+                <rect x="130" y="60" width="500" height="300" rx="6" fill="#F3F2FE" stroke="#434655" stroke-width="1.5"></rect>
+                <text x="145" y="82" fill="#5B5E6D" font-family="Geist Mono, monospace" font-size="11" font-weight="600">VISTA SUPERIOR (X-Y) · 3 PUNTOS + CURVA</text>
+                <rect id="top-safety-zone-rect" x="200" y="85" width="380" height="250" rx="6" fill="#FFDBCE" fill-opacity="0.16" stroke="#A73A00" stroke-width="2" stroke-dasharray="8 5"></rect>
+                <path d="M 330 295 L 400 295 M 330 295 L 330 235" fill="none" stroke="#15803D" stroke-width="2"></path>
+                <circle cx="330" cy="295" r="5" fill="#0037B0"></circle><circle cx="400" cy="295" r="5" fill="#BA1A1A"></circle><circle cx="330" cy="235" r="5" fill="#15803D"></circle>
+                <g id="top-workpiece-group" transform="translate(461, 210)" class="cursor-move" style="touch-action:none">
+                  <rect x="-14" y="-14" width="28" height="28" rx="3" fill="#B7C4FF" stroke="#0037B0" stroke-width="1.8"></rect>
+                </g>
+                <g id="template-guide-layer"></g>
+                <g id="template-contour-layer"></g>
+                <circle cx="240" cy="210" r="22" fill="#434655"></circle>
+                <line id="top-arm-link1" x1="240" y1="210" x2="355" y2="180" stroke="#0D9488" stroke-width="18" stroke-linecap="round" stroke-opacity="0.65"></line>
+                <line id="top-arm-link2" x1="355" y1="180" x2="445" y2="165" stroke="#D97706" stroke-width="14" stroke-linecap="round" stroke-opacity="0.75"></line>
+                <circle cx="240" cy="210" r="10" fill="#0037B0"></circle>
+                <circle id="top-elbow" cx="355" cy="180" r="9" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                <circle id="top-collision-marker" cx="445" cy="165" r="15" fill="#BA1A1A" fill-opacity="0.22" stroke="#BA1A1A" stroke-width="2" style="display:none"></circle>
+                <circle id="top-tcp" cx="445" cy="165" r="6" fill="#FD651E" stroke="#FFFFFF" stroke-width="2"></circle>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Controls & Waypoints -->
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <button id="btn-play-sim" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded bg-primary text-on-primary font-label text-label-sm">
+                <span id="play-icon" class="material-symbols-outlined text-[18px]">play_arrow</span>
+                <span id="play-label" data-i18n="play">Simular ciclo</span>
+              </button>
+              <button id="btn-stop-sim" type="button" data-i18n="stop" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs min-h-[36px] rounded bg-error text-on-error font-label text-label-sm">Parada</button>
+              <button id="btn-home-safe" type="button" data-i18n="homeSafe" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs min-h-[36px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Home lento (15%)</button>
+              <button id="btn-add-wait" type="button" data-i18n="waitBtn" class="px-gutter-sm py-gutter-xs min-h-[36px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Espera 1s</button>
+              <button id="btn-add-sensor" type="button" data-i18n="sensorBtn" class="px-gutter-sm py-gutter-xs min-h-[36px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Sensor</button>
+              <button id="btn-add-loop" type="button" data-i18n="loopBtn" class="px-gutter-sm py-gutter-xs min-h-[36px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Bucle ×5</button>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <label for="slider-speed" data-i18n="speedLbl" class="font-label text-label-sm text-on-surface-variant">Vel:</label>
+              <input id="slider-speed" type="range" min="10" max="100" value="50" class="w-24">
+              <span id="speed-val" class="font-mono text-mono-sm text-on-surface tabular-nums">120 mm/s (50%)</span>
+            </div>
+          </div>
+
+          <div id="waypoints-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-sm">
+            <div role="button" tabindex="0" data-wp-index="0" class="wp-card rounded-md bg-surface-container-lowest border border-primary ring-2 ring-primary p-gutter-sm cursor-pointer">
+              <div class="flex justify-between"><strong class="font-title text-title-md text-primary">P1_Inicio</strong><span class="font-mono text-mono-sm text-primary">MoveJ</span></div>
+              <p class="font-mono text-mono-sm"><span class="text-error">X 340</span> · <span class="text-success">Y 0</span> · <span class="text-primary">Z 280</span></p>
+            </div>
+            <div role="button" tabindex="0" data-wp-index="1" class="wp-card rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-sm cursor-pointer">
+              <div class="flex justify-between"><strong class="font-title text-title-md text-on-surface">P2_Aprox</strong><span class="font-mono text-mono-sm text-primary">MoveL</span></div>
+              <p class="font-mono text-mono-sm"><span class="text-error">X 430</span> · <span class="text-success">Y 0</span> · <span class="text-primary">Z 310</span></p>
+            </div>
+            <div role="button" tabindex="0" data-wp-index="2" class="wp-card rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-sm cursor-pointer">
+              <div class="flex justify-between"><strong class="font-title text-title-md text-on-surface">P3_Recoger</strong><span class="font-mono text-mono-sm text-secondary">Pinza ON</span></div>
+              <p class="font-mono text-mono-sm"><span class="text-error">X 500</span> · <span class="text-success">Y -40</span> · <span class="text-primary">Z 215</span></p>
+            </div>
+            <div role="button" tabindex="0" data-wp-index="3" class="wp-card rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-sm cursor-pointer">
+              <div class="flex justify-between"><strong class="font-title text-title-md text-on-surface">P4_Soltar</strong><span class="font-mono text-mono-sm text-primary">MoveL</span></div>
+              <p class="font-mono text-mono-sm"><span class="text-error">X 545</span> · <span class="text-success">Y 110</span> · <span class="text-primary">Z 160</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Inspector -->
+      <aside class="lg:col-span-3 rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+        <div class="rounded-md bg-surface-container-low border border-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+            <h2 data-i18n="tcpTitle" class="font-title text-title-md text-on-surface">Punto TCP Activo</h2>
+            <span id="tool-name-badge" class="font-mono text-mono-sm text-secondary">Pinza 2F-85</span>
+          </div>
+          <div class="grid grid-cols-3 gap-gutter-xs font-mono text-mono-sm tabular-nums">
+            <div class="p-gutter-xs rounded bg-surface-container-lowest border border-outline-variant"><span class="text-error block">TCP X</span><span class="text-error">0.0</span></div>
+            <div class="p-gutter-xs rounded bg-surface-container-lowest border border-outline-variant"><span class="text-success block">TCP Y</span><span class="text-success">0.0</span></div>
+            <div class="p-gutter-xs rounded bg-surface-container-lowest border border-outline-variant"><span class="text-primary block">TCP Z</span><span id="tcp-z-val" class="text-primary">+145.0</span></div>
+          </div>
+          <div class="flex items-center justify-between font-mono text-mono-sm">
+            <label for="slider-payload" data-i18n="payloadLbl" class="font-label text-label-sm text-on-surface-variant">Carga útil:</label>
+            <span id="payload-status" class="text-success font-medium">1.8 / 10.0 kg OK</span>
+          </div>
+          <input id="slider-payload" type="range" min="0.5" max="13" step="0.5" value="1.8" class="w-full">
+          <div class="flex items-center justify-between font-mono text-mono-sm pt-gutter-xs border-t border-outline-variant">
+            <label for="slider-piece-x" data-i18n="pieceLbl" class="font-label text-label-sm text-on-surface-variant">Pieza en mesa:</label>
+            <span id="piece-pos-status" class="text-primary font-medium">X 490 · Y 0 mm · OK</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-error w-4">X</span>
+            <input id="slider-piece-x" type="range" min="320" max="600" step="10" value="490" class="w-full">
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-success w-4">Y</span>
+            <input id="slider-piece-y" type="range" min="-180" max="180" step="10" value="0" aria-label="Posición Y de pieza" class="w-full">
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-outline-variant">
+            <span data-i18n="pieceSizeLbl" class="font-label text-label-sm text-on-surface-variant">Tamaño:</span>
+            <button id="btn-piece-smaller" type="button" aria-label="Reducir pieza" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">−</button>
+            <input id="slider-piece-scale" type="range" min="0.6" max="2.4" step="0.2" value="1" aria-label="Tamaño de pieza" class="w-full">
+            <button id="btn-piece-larger" type="button" aria-label="Ampliar pieza" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">+</button>
+            <span id="piece-scale-val" class="font-mono text-mono-sm text-primary w-10 text-right tabular-nums">100%</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h3 data-i18n="coordsTitle" class="font-label text-label-sm text-on-surface-variant uppercase">Coordenadas (Base)</h3>
+          <div class="grid grid-cols-3 gap-gutter-xs font-mono text-mono-sm tabular-nums">
+            <div class="p-gutter-xs rounded bg-surface-container-low border border-outline-variant flex justify-between"><span class="text-error">X</span><span id="coord-x" class="text-error">340.0</span></div>
+            <div class="p-gutter-xs rounded bg-surface-container-low border border-outline-variant flex justify-between"><span class="text-success">Y</span><span id="coord-y" class="text-success">0.0</span></div>
+            <div class="p-gutter-xs rounded bg-surface-container-low border border-outline-variant flex justify-between"><span class="text-primary">Z</span><span id="coord-z" class="text-primary">280.0</span></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h3 data-i18n="cartJogTitle" class="font-label text-label-sm text-on-surface-variant uppercase">Jog Cartesiano</h3>
+          <div class="grid grid-cols-3 gap-gutter-xs font-mono text-mono-sm">
+            <button type="button" data-axis="x" data-delta="-15" class="cart-jog-btn py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-error font-medium">-X</button>
+            <button type="button" data-axis="y" data-delta="-15" class="cart-jog-btn py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-success font-medium">-Y</button>
+            <button type="button" data-axis="z" data-delta="15" class="cart-jog-btn py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-primary font-medium">+Z ↑</button>
+            <button type="button" data-axis="x" data-delta="15" class="cart-jog-btn py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-error font-medium">+X</button>
+            <button type="button" data-axis="y" data-delta="15" class="cart-jog-btn py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-success font-medium">+Y</button>
+            <button type="button" data-axis="z" data-delta="-15" class="cart-jog-btn py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-primary font-medium">-Z ↓</button>
+          </div>
+        </div>
+
+        <div id="joint-jog-section" class="hidden flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+          <h3 data-i18n="jointJogTitle" class="font-label text-label-sm text-on-surface-variant uppercase">Control Articular (Modo Pro)</h3>
+          <div class="flex items-center gap-gutter-sm font-mono text-mono-sm"><span class="w-8 font-bold" style="color:#0037B0">J1</span><input type="range" min="-180" max="180" value="0" class="w-full"></div>
+          <div class="flex items-center gap-gutter-sm font-mono text-mono-sm"><span class="w-8 font-bold" style="color:#0D9488">J2</span><input type="range" min="-120" max="30" value="-55" class="w-full"></div>
+          <div class="flex items-center gap-gutter-sm font-mono text-mono-sm"><span class="w-8 font-bold" style="color:#D97706">J3</span><input type="range" min="-30" max="140" value="85" class="w-full"></div>
+          <div class="flex items-center gap-gutter-sm font-mono text-mono-sm"><span class="w-8 font-bold" style="color:#7C3AED">J4-6</span><input type="range" min="-180" max="180" value="0" class="w-full"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- VIEW 2: APRENDIZAJE -->
+    <section id="view-learn" hidden class="app-view flex-1 max-w-7xl w-full mx-auto p-gutter-md flex flex-col gap-gutter-md">
+      <!-- Curva con punto intermedio (MoveC) -->
+      <article class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-center">
+        <div class="lg:col-span-7 flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-primary-tint text-on-primary-tint font-label text-label-sm" data-i18n="curveBadge">Curvas · MoveC</span>
+            <h2 data-i18n="learnCurveTitle" class="font-headline text-headline-md text-on-surface">Cómo hacer una curva con el sistema del punto intermedio</h2>
+          </div>
+          <p data-i18n="learnCurveIntro" class="font-body text-body-md text-on-surface-variant text-pretty">Para que el cobot dibuje o siga un arco suave sin dar saltos, no basta con el inicio y el final: necesita un punto intermedio por donde pasar.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant">
+              <span class="font-mono text-mono-sm text-primary font-bold block" data-i18n="curveStep1Title">1. P1 Inicio</span>
+              <span data-i18n="curveStep1Desc" class="font-body text-body-sm text-on-surface-variant">Marca dónde empieza el arco (por ejemplo, esquina izquierda).</span>
+            </div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-primary/40">
+              <span class="font-mono text-mono-sm text-secondary font-bold block" data-i18n="curveStep2Title">2. P2 Intermedio</span>
+              <span data-i18n="curveStep2Desc" class="font-body text-body-sm text-on-surface-variant">Lleva la punta al punto medio de la curva para definir su radio.</span>
+            </div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant">
+              <span class="font-mono text-mono-sm text-success font-bold block" data-i18n="curveStep3Title">3. P3 Final</span>
+              <span data-i18n="curveStep3Desc" class="font-body text-body-sm text-on-surface-variant">Marca dónde termina el arco. El cobot une los 3 puntos en curva.</span>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-5 rounded bg-surface-container-low border border-outline-variant p-gutter-sm">
+          <svg viewBox="0 0 360 170" class="w-full h-auto select-none" role="img" aria-label="Diagrama de curva MoveC con 3 puntos">
+            <rect x="0" y="0" width="360" height="170" rx="6" fill="none"></rect>
+            <line x1="45" y1="130" x2="315" y2="130" stroke="#C4C5D7" stroke-width="2" stroke-dasharray="5 5"></line>
+            <text x="145" y="148" fill="#747686" font-family="Geist Mono, monospace" font-size="10">MoveL (recto)</text>
+            <path d="M 45 130 Q 180 15 315 130" fill="none" stroke="#0037B0" stroke-width="3"></path>
+            <circle cx="45" cy="130" r="7" fill="#0037B0" stroke="#FFFFFF" stroke-width="2"></circle>
+            <text x="32" y="152" fill="#0037B0" font-family="Geist Mono, monospace" font-size="10" font-weight="700">P1</text>
+            <circle cx="180" cy="72" r="8" fill="#A73A00" stroke="#FFFFFF" stroke-width="2"></circle>
+            <text x="135" y="55" fill="#A73A00" font-family="Geist Mono, monospace" font-size="10" font-weight="700">P2 Intermedio</text>
+            <circle cx="315" cy="130" r="7" fill="#15803D" stroke="#FFFFFF" stroke-width="2"></circle>
+            <text x="304" y="152" fill="#15803D" font-family="Geist Mono, monospace" font-size="10" font-weight="700">P3</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- Ejes y Calibración 4 vs 3 puntos -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+        <article class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 data-i18n="learnAxesTitle" class="font-headline text-headline-md text-on-surface">Guía fácil: ¿Qué hace cada eje de color?</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-mono text-mono-sm text-error font-bold block">Eje X (Rojo)</span><span data-i18n="axisXDesc" class="font-body text-body-sm text-on-surface">Adelante y atrás frente a ti.</span></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-mono text-mono-sm text-success font-bold block">Eje Y (Verde)</span><span data-i18n="axisYDesc" class="font-body text-body-sm text-on-surface">Izquierda y derecha en la mesa.</span></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-mono text-mono-sm text-primary font-bold block">Eje Z (Azul)</span><span data-i18n="axisZDesc" class="font-body text-body-sm text-on-surface">Arriba y abajo (altura de la punta).</span></div>
+          </div>
+        </article>
+        <article class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 data-i18n="learnCalTitle" class="font-headline text-headline-md text-on-surface">¿Cuándo usar 4 puntos y cuándo 3 puntos?</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span data-i18n="cal4Title" class="font-label text-label-sm text-primary font-bold block">4 puntos → Calibrar punta (TCP)</span><p data-i18n="cal4Desc" class="font-body text-body-sm text-on-surface-variant">Tocas la misma punta fija desde 4 ángulos para calcular cuánto mide tu herramienta.</p></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span data-i18n="cal3Title" class="font-label text-label-sm text-secondary font-bold block">3 puntos → Alinear mesa / pieza</span><p data-i18n="cal3Desc" class="font-body text-body-sm text-on-surface-variant">Marcas Origen, Eje X y Eje Y para seguir líneas aunque la mesa esté girada.</p></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Tipos de Movimiento + Seguridad -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+        <article class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 data-i18n="learnMovesTitle" class="font-headline text-headline-md text-on-surface">Tipos de movimiento: ¿Cuál elegir?</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-mono text-mono-sm text-primary font-bold block">MoveJ</span><span data-i18n="moveJDesc" class="font-body text-body-sm text-on-surface-variant">Rápido por el aire entre zonas libres.</span></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-mono text-mono-sm text-success font-bold block">MoveL</span><span data-i18n="moveLDesc" class="font-body text-body-sm text-on-surface-variant">Línea recta exacta para coger, dejar o soldar.</span></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-mono text-mono-sm text-secondary font-bold block">MoveC</span><span data-i18n="moveCDesc" class="font-body text-body-sm text-on-surface-variant">Curva circular usando 1 punto intermedio.</span></div>
+          </div>
+        </article>
+        <article class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 data-i18n="learnSafetyTitle" class="font-headline text-headline-md text-on-surface">Reglas de seguridad antes de pulsar Play</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-label text-label-sm text-primary font-bold block" data-i18n="safeRule1Title">Freno libre</span><span data-i18n="safeRule1Desc" class="font-body text-body-sm text-on-surface-variant">Mueve el brazo a mano para grabar puntos sin riesgo.</span></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-label text-label-sm text-warning font-bold block" data-i18n="safeRule2Title">Home al 15%</span><span data-i18n="safeRule2Desc" class="font-body text-body-sm text-on-surface-variant">Vuelve al inicio despacio la primera vez.</span></div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant"><span class="font-label text-label-sm text-error font-bold block" data-i18n="safeRule3Title">Carga útil</span><span data-i18n="safeRule3Desc" class="font-body text-body-sm text-on-surface-variant">Si estiras el brazo al máximo, soporta menos peso.</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 3: EXPORTAR A MARCA -->
+    <section id="view-export" hidden class="app-view flex-1 max-w-7xl w-full mx-auto p-gutter-md flex flex-col gap-gutter-md">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 data-i18n="commonProgTitle" class="font-title text-title-md text-on-surface">Programa Común (KoboIR)</h2>
+          <pre id="common-code-output" class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface overflow-x-auto">SET_TCP(0, 0, 145, 0, 0, 0)
+SAFETY_BOX(X_MAX=600, V_MAX=250)
+MOVEJ(P1_Inicio, v=120)
+MOVEL(P2_Aprox, v=120)
+WAIT_IN(PART_SENSOR, HIGH)
+MOVEL(P3_Recoger, v=80)
+SET_OUT(GRIPPER_CLOSE)
+MOVEL(P4_Soltar, v=120)</pre>
+        </div>
+        <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h2 data-i18n="nativeOutTitle" class="font-title text-title-md text-primary">Salida Nativa</h2>
+            <select id="brand-export-select" class="rounded bg-surface-container-low border border-outline-variant font-label text-label-sm text-primary py-gutter-xs px-gutter-sm">
+              <option value="urscript">Universal Robots (.script)</option>
+              <option value="rapid">ABB RAPID (.mod)</option>
+              <option value="fanuc">FANUC TP (.ls)</option>
+              <option value="krl">KUKA KRL (.src)</option>
+            </select>
+          </div>
+          <pre id="brand-code-output" class="p-gutter-sm rounded bg-inverse-surface text-inverse-on-surface font-mono text-mono-sm overflow-x-auto">def ciclo_pick_place():
+  set_tcp(p[0, 0, 0.145, 0, 0, 0])
+  movej(p[0.34, 0.0, 0.28, 3.14, 0, 0], v=0.12)
+  movel(p[0.43, 0.0, 0.31, 3.14, 0, 0], v=0.12)
+  movel(p[0.50, -0.04, 0.215, 3.14, 0, 0], v=0.08)
+  set_digital_out(0, True)
+  movel(p[0.545, 0.11, 0.16, 3.14, 0, 0], v=0.12)
+end</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: MANDO TÁCTIL / TEACH PENDANT (MODO PRO) -->
+    <section id="view-pendant" hidden class="app-view flex-1 max-w-4xl w-full mx-auto p-gutter-md flex flex-col gap-gutter-md">
+      <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 data-i18n="tpTitle" class="font-title text-title-md text-on-surface">Mando táctil · Teach Pendant (Modo Pro)</h2>
+            <p data-i18n="tpProNote" class="font-body text-body-sm text-on-surface-variant">Control directo de taller para tablet o móvil cuando se conecta un puente al robot real.</p>
+          </div>
+          <span id="tp-coords-readout" class="font-mono text-mono-sm text-on-surface tabular-nums">X 340.0 · Y 0.0 · Z 280.0 mm</span>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-gutter-sm">
+          <button type="button" data-axis="x" data-delta="-15" class="cart-jog-btn min-h-[52px] rounded bg-surface-container-low border border-outline-variant font-mono text-mono-md text-error">-X</button>
+          <button type="button" data-axis="x" data-delta="15" class="cart-jog-btn min-h-[52px] rounded bg-surface-container-low border border-outline-variant font-mono text-mono-md text-error">+X</button>
+          <button type="button" data-axis="y" data-delta="-15" class="cart-jog-btn min-h-[52px] rounded bg-surface-container-low border border-outline-variant font-mono text-mono-md text-success">-Y</button>
+          <button type="button" data-axis="y" data-delta="15" class="cart-jog-btn min-h-[52px] rounded bg-surface-container-low border border-outline-variant font-mono text-mono-md text-success">+Y</button>
+          <button type="button" data-axis="z" data-delta="-15" class="cart-jog-btn min-h-[52px] rounded bg-surface-container-low border border-outline-variant font-mono text-mono-md text-primary">-Z</button>
+          <button type="button" data-axis="z" data-delta="15" class="cart-jog-btn min-h-[52px] rounded bg-surface-container-low border border-outline-variant font-mono text-mono-md text-primary">+Z</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button id="tp-btn-freedrive" type="button" data-i18n="freedrive" class="px-gutter-md py-gutter-xs min-h-[40px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Freno libre</button>
+          <button id="tp-btn-gripper" type="button" data-i18n="tpGripperOpen" class="px-gutter-md py-gutter-xs min-h-[40px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Pinza: Abierta</button>
+          <button id="tp-btn-home" type="button" data-i18n="homeSafe" class="px-gutter-md py-gutter-xs min-h-[40px] rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Home lento (15%)</button>
+          <button id="tp-btn-stop" type="button" data-i18n="stop" class="px-gutter-md py-gutter-xs min-h-[40px] rounded bg-error text-on-error font-label text-label-sm">Parada</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const i18n = {
+        es: {
+          badge6: '6-Ejes Universal', subtitle: 'EagleCelest Core · Programa una vez · Exporta a cualquier marca →',
+          navSim: 'Simulador', navLearn: 'Aprendizaje', navExport: 'Exportar', navPendant: 'Mando táctil',
+          modeLearn: 'Modo aprendizaje', modePro: 'Modo pro', safeOk: 'Zona segura OK',
+          viewFront: 'Frontal', viewTop: 'Superior', viewSplit: 'Dividida',
+          freedrive: 'Freno libre', sphere: 'Esfera', safetyZone: 'Área segura',
+          play: 'Simular ciclo', playPause: 'Pausar ciclo', stop: 'Parada', homeSafe: 'Home lento (15%)',
+          waitBtn: 'Espera 1s', sensorBtn: 'Sensor', loopBtn: 'Bucle ×5', speedLbl: 'Vel:',
+          tcpTitle: 'Punto TCP Activo', payloadLbl: 'Carga útil:', pieceLbl: 'Pieza en mesa:', coordsTitle: 'Coordenadas (Base)',
+          cartJogTitle: 'Jog Cartesiano', jointJogTitle: 'Control Articular (Modo Pro)',
+          curveBadge: 'Curvas · MoveC',
+          learnCurveTitle: 'Cómo hacer una curva con el sistema del punto intermedio',
+          learnCurveIntro: 'Para que el cobot dibuje o siga un arco suave sin dar saltos, no basta con el inicio y el final: necesita un punto intermedio por donde pasar.',
+          curveStep1Title: '1. P1 Inicio', curveStep1Desc: 'Marca dónde empieza el arco (por ejemplo, esquina izquierda).',
+          curveStep2Title: '2. P2 Intermedio', curveStep2Desc: 'Lleva la punta al punto medio de la curva para definir su radio.',
+          curveStep3Title: '3. P3 Final', curveStep3Desc: 'Marca dónde termina el arco. El cobot une los 3 puntos en curva.',
+          learnAxesTitle: 'Guía fácil: ¿Qué hace cada eje de color?',
+          axisXDesc: 'Adelante y atrás frente a ti.', axisYDesc: 'Izquierda y derecha en la mesa.', axisZDesc: 'Arriba y abajo (altura de la punta).',
+          learnCalTitle: '¿Cuándo usar 4 puntos y cuándo 3 puntos?',
+          cal4Title: '4 puntos → Calibrar punta (TCP)', cal4Desc: 'Tocas la misma punta fija desde 4 ángulos para calcular cuánto mide tu herramienta.',
+          cal3Title: '3 puntos → Alinear mesa / pieza', cal3Desc: 'Marcas Origen, Eje X y Eje Y para seguir líneas aunque la mesa esté girada.',
+          learnMovesTitle: 'Tipos de movimiento: ¿Cuál elegir?',
+          moveJDesc: 'Rápido por el aire entre zonas libres.', moveLDesc: 'Línea recta exacta para coger, dejar o soldar.', moveCDesc: 'Curva circular usando 1 punto intermedio.',
+          learnSafetyTitle: 'Reglas de seguridad antes de pulsar Play',
+          safeRule1Title: 'Freno libre', safeRule1Desc: 'Mueve el brazo a mano para grabar puntos sin riesgo.',
+          safeRule2Title: 'Home al 15%', safeRule2Desc: 'Vuelve al inicio despacio la primera vez.',
+          safeRule3Title: 'Carga útil', safeRule3Desc: 'Si estiras el brazo al máximo, soporta menos peso.',
+          commonProgTitle: 'Programa Común (KoboIR)', nativeOutTitle: 'Salida Nativa',
+          tpTitle: 'Mando táctil · Teach Pendant (Modo Pro)',
+          tpProNote: 'Control directo de taller para tablet o móvil cuando se conecta un puente al robot real.',
+          tpGripperOpen: 'Pinza: Abierta', tpGripperClose: 'Pinza: Cerrada',
+          cobotGeneric: 'Genérico 6-Ejes (10 kg)',
+          toolGripperOpt: 'Pinza 2F-85 (+145 mm)', toolVacuumOpt: 'Ventosa Vacío (+110 mm)',
+          toolWeldOpt: 'Punta Soldadura (+185 mm)', toolProbeOpt: 'Punta Calibración (+95 mm)',
+          pieceSquare: 'Pieza: Cuadrada', pieceCircle: 'Pieza: Redonda', pieceRect: 'Pieza: Rectangular',
+          pieceCloser: '◄ Pieza', pieceFarther: 'Pieza ►', pieceSizeLbl: 'Tamaño:',
+          tplStep1: '1. Preparar:', tplStep2: '2. Trazar:', tplStep3: '3. Probar:',
+          tplNew: 'Nuevo proyecto', tplPresetRounded: 'Guía: Rectángulo curvo', tplPresetOval: 'Guía: Pista ovalada', tplPresetCustom: 'Dibujo libre (vacío)',
+          tplAddLine: '+ Recta (MoveL)', tplAddCurve: '+ Curva (2 pts)', tplCloseP1: 'Cerrar en P1',
+          tplUndo: '↶ Atrás', tplRun: 'Seguir plantilla',
+          tplImport: 'Importar (.json/.svg)', tplExport: 'Copiar plantilla',
+          navHome: 'Inicio', backHomeBtn: '← Cambiar proyecto',
+          homeEyebrow: 'Entrada · KoboStudio',
+          homeTitle: 'Elige cómo empezar tu práctica o proyecto',
+          homeIntro: 'Empieza gratis en Modo Aprendizaje, o usa el Modo Pro con créditos flexibles que solo se descuentan al exportar o conectar un cobot real.',
+          homeLearnTitle: 'Modo Aprendizaje', homeFreeBadge: 'Gratis',
+          homeLearnDesc: 'Simulador completo 2D/Vista dividida, piezas configurables, guías de contorno, rutas de aprendizaje y código común KoboIR sin límite.',
+          homeLearnBtn: 'Empezar en Aprendizaje →',
+          homeProTitle: 'Modo Pro · Pago por uso',
+          homeProDesc: 'Desbloquea Mando táctil de taller, control articular J1–J6 y exportación directa a cobots reales. Los créditos no caducan y solo se gastan al usarlos.',
+          homeProBtn: 'Entrar en Modo Pro →',
+          homeNewTitle: 'Nuevo proyecto',
+          homeNewDesc: 'Escoge tu brazo, herramienta y pieza antes de entrar al simulador (podrás cambiarlos dentro).',
+          homeOpenSimBtn: 'Abrir en Simulador →',
+          homeSavedTitle: 'Proyectos guardados', homeSavedDesc: 'Retoma una práctica preparada con un clic.',
+          homeImportTitle: 'Importar proyecto',
+          homeImportDesc: 'Carga una plantilla externa (.json o .svg) para calcar o simular el recorrido del cobot directamente.',
+          homeImportBtn: 'Importar (.json / .svg) →',
+          homeFeedbackText: '¿Probaste KoboStudio en clase o taller? Cuéntanos qué mejorarías en kobotstudio.feedback@gmail.com',
+          homeFeedbackBtn: 'Enviar feedback →'
+        },
+        en: {
+          badge6: '6-Axis Universal', subtitle: 'EagleCelest Core · Program once · Export to any brand →',
+          navHome: 'Home', backHomeBtn: '← Switch project',
+          navSim: 'Simulator', navLearn: 'Learning', navExport: 'Export', navPendant: 'Teach Pendant',
+          modeLearn: 'Learning mode', modePro: 'Pro mode', safeOk: 'Safety zone OK',
+          viewFront: 'Front', viewTop: 'Top', viewSplit: 'Split',
+          freedrive: 'Freedrive', sphere: 'Sphere', safetyZone: 'Safety zone',
+          play: 'Run cycle', playPause: 'Pause cycle', stop: 'E-Stop', homeSafe: 'Slow Home (15%)',
+          waitBtn: 'Wait 1s', sensorBtn: 'Sensor', loopBtn: 'Loop ×5', speedLbl: 'Spd:',
+          tcpTitle: 'Active TCP Point', payloadLbl: 'Payload:', pieceLbl: 'Part on table:', coordsTitle: 'Coordinates (Base)',
+          cartJogTitle: 'Cartesian Jog', jointJogTitle: 'Joint Control (Pro Mode)',
+          curveBadge: 'Curves · MoveC',
+          learnCurveTitle: 'How to make a curve using the intermediate point system',
+          learnCurveIntro: 'For the cobot to draw or follow a smooth arc without jerks, start and end points are not enough: it needs an intermediate point to pass through.',
+          curveStep1Title: '1. P1 Start', curveStep1Desc: 'Mark where the arc begins (for example, the left corner).',
+          curveStep2Title: '2. P2 Intermediate', curveStep2Desc: 'Move the tool tip to the midpoint of the curve to set its radius.',
+          curveStep3Title: '3. P3 End', curveStep3Desc: 'Mark where the arc ends. The cobot joins all 3 points into a curve.',
+          learnAxesTitle: 'Easy Guide: What does each color axis do?',
+          axisXDesc: 'Forward and backward in front of you.', axisYDesc: 'Left and right across the table.', axisZDesc: 'Up and down (tool tip height).',
+          learnCalTitle: 'When to use 4 points vs 3 points?',
+          cal4Title: '4 points → Calibrate tip (TCP)', cal4Desc: 'Touch the same fixed tip from 4 angles to measure your tool length.',
+          cal3Title: '3 points → Align table / part', cal3Desc: 'Mark Origin, X Axis, and Y Axis to follow lines even if the table is rotated.',
+          learnMovesTitle: 'Motion types: Which one to pick?',
+          moveJDesc: 'Fast through the air between open zones.', moveLDesc: 'Exact straight line to pick, place, or weld.', moveCDesc: 'Circular curve using 1 intermediate point.',
+          learnSafetyTitle: 'Safety rules before pressing Play',
+          safeRule1Title: 'Freedrive', safeRule1Desc: 'Move the arm by hand to teach points safely.',
+          safeRule2Title: 'Home at 15%', safeRule2Desc: 'Return to start slowly on your first run.',
+          safeRule3Title: 'Payload', safeRule3Desc: 'When fully extended, the arm supports less weight.',
+          commonProgTitle: 'Common Program (KoboIR)', nativeOutTitle: 'Native Output',
+          tpTitle: 'Teach Pendant · Handheld Control (Pro Mode)',
+          tpProNote: 'Direct workshop control for tablet or phone when connected via bridge to a real cobot.',
+          tpGripperOpen: 'Gripper: Open', tpGripperClose: 'Gripper: Closed',
+          cobotGeneric: 'Generic 6-Axis (10 kg)',
+          toolGripperOpt: '2F-85 Gripper (+145 mm)', toolVacuumOpt: 'Vacuum Cup (+110 mm)',
+          toolWeldOpt: 'Welding Torch (+185 mm)', toolProbeOpt: 'Calibration Tip (+95 mm)',
+          pieceSquare: 'Part: Square', pieceCircle: 'Part: Round', pieceRect: 'Part: Rectangular',
+          pieceCloser: '◄ Part', pieceFarther: 'Part ►', pieceSizeLbl: 'Size:',
+          tplStep1: '1. Prepare:', tplStep2: '2. Draw:', tplStep3: '3. Run:',
+          tplNew: 'New project', tplPresetRounded: 'Guide: Rounded rect', tplPresetOval: 'Guide: Oval track', tplPresetCustom: 'Free draw (empty)',
+          tplAddLine: '+ Line (MoveL)', tplAddCurve: '+ Curve (2 pts)', tplCloseP1: 'Close to P1',
+          tplUndo: '↶ Undo', tplRun: 'Follow template',
+          tplImport: 'Import (.json/.svg)', tplExport: 'Copy template',
+          homeEyebrow: 'Welcome · KoboStudio',
+          homeTitle: 'Choose how to start your practice or project',
+          homeIntro: 'Start free in Learning Mode, or use Pro Mode with flexible credits that are only spent when exporting or connecting a real cobot.',
+          homeLearnTitle: 'Learning Mode', homeFreeBadge: 'Free',
+          homeLearnDesc: 'Full 2D/Split-view simulator, configurable parts, contour guides, guided learning paths, and universal KoboIR code with no limits.',
+          homeLearnBtn: 'Start in Learning Mode →',
+          homeProTitle: 'Pro Mode · Pay as you go',
+          homeProDesc: 'Unlock workshop Teach Pendant, J1–J6 joint control, and direct export to real cobots. Credits never expire and are only spent when used.',
+          homeProBtn: 'Enter Pro Mode →',
+          homeNewTitle: 'New project',
+          homeNewDesc: 'Pick your cobot arm, tool, and part before entering the simulator (you can change them inside).',
+          homeOpenSimBtn: 'Open in Simulator →',
+          homeSavedTitle: 'Saved projects', homeSavedDesc: 'Resume a prepared practice in one click.',
+          homeImportTitle: 'Import project',
+          homeImportDesc: 'Load an external template (.json or .svg) to trace or simulate the cobot path directly.',
+          homeImportBtn: 'Import (.json / .svg) →',
+          homeFeedbackText: 'Tried KoboStudio in a classroom or workshop? Share your feedback at kobotstudio.feedback@gmail.com',
+          homeFeedbackBtn: 'Send feedback →'
+        }
+      };
+
+      let currentLang = 'es';
+      const btnEs = document.getElementById('btn-lang-es');
+      const btnEn = document.getElementById('btn-lang-en');
+      function setLang(lang) {
+        currentLang = lang;
+        const d = i18n[lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.dataset.i18n;
+          if (d[k]) el.textContent = d[k];
+        });
+        if (typeof toolConfigs !== 'undefined' && toolSelect) {
+          const cfg = toolConfigs[toolSelect.value] || toolConfigs.gripper;
+          toolNameBadge.textContent = cfg[lang];
+        }
+        if (typeof updateTplStatus === 'function') updateTplStatus();
+        if (typeof updateCreditsUI === 'function') updateCreditsUI();
+        if (lang === 'es') {
+          btnEs.classList.add('bg-surface-container-lowest', 'text-primary', 'border', 'border-outline-variant');
+          btnEn.classList.remove('bg-surface-container-lowest', 'text-primary', 'border', 'border-outline-variant');
+        } else {
+          btnEn.classList.add('bg-surface-container-lowest', 'text-primary', 'border', 'border-outline-variant');
+          btnEs.classList.remove('bg-surface-container-lowest', 'text-primary', 'border', 'border-outline-variant');
+        }
+      }
+      btnEs.addEventListener('click', () => setLang('es'));
+      btnEn.addEventListener('click', () => setLang('en'));
+
+      // Navigation between the unified views (Inicio, Simulador, Aprendizaje, Exportar, Mando táctil)
+      const navBtns = document.querySelectorAll('.app-nav-btn');
+      const views = {
+        home: document.getElementById('view-home'),
+        sim: document.getElementById('view-sim'),
+        learn: document.getElementById('view-learn'),
+        export: document.getElementById('view-export'),
+        pendant: document.getElementById('view-pendant')
+      };
+
+      navBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.view;
+          Object.keys(views).forEach((k) => { views[k].hidden = k !== target; });
+          navBtns.forEach((b) => {
+            if (b === btn) {
+              b.className = 'app-nav-btn px-gutter-sm py-gutter-xs rounded bg-primary-tint text-on-primary-tint font-label text-label-sm';
+            } else {
+              b.className = 'app-nav-btn px-gutter-sm py-gutter-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm';
+            }
+          });
+        });
+      });
+
+      // Cobot Kinematics & Pose
+      const waypoints = [
+        { x: 340, y: 0, z: 280, svgX: 340, svgY: 185 },
+        { x: 430, y: 0, z: 310, svgX: 430, svgY: 152 },
+        { x: 500, y: -40, z: 215, svgX: 500, svgY: 220 },
+        { x: 545, y: 110, z: 160, svgX: 545, svgY: 275 }
+      ];
+      let currentSvgX = 340, currentSvgY = 185, currentYVal = 0;
+      let activeWpIndex = 0;
+      const cobotMaxKg = { generic: 10.0, ur10e: 12.5, fanuc: 10.0, abb: 5.0, kuka: 3.0 };
+      const sliderPayload = document.getElementById('slider-payload');
+      const payloadStatus = document.getElementById('payload-status');
+      const cobotModel = document.getElementById('cobot-model');
+      const safetyBadge = document.getElementById('safety-status-badge');
+      const safetyText = document.getElementById('safety-status-text');
+
+      function updatePayloadStatus() {
+        const baseMax = cobotMaxKg[cobotModel.value] || 10.0;
+        const dist = Math.hypot(currentSvgX - 230, currentSvgY - 256);
+        const eff = Number((baseMax * (dist > 215 ? 0.8 : 1.0)).toFixed(1));
+        const cur = Number(sliderPayload.value);
+        payloadStatus.className = cur > eff ? 'text-error font-medium' : 'text-success font-medium';
+        payloadStatus.textContent = `${cur.toFixed(1)} / ${eff} kg ${cur > eff ? '(!)' : 'OK'}`;
+      }
+
+      function highlightWaypoint(idx) {
+        activeWpIndex = idx;
+        document.querySelectorAll('.wp-card').forEach((c) => {
+          const isMatch = Number(c.dataset.wpIndex) === idx;
+          c.classList.toggle('border-primary', isMatch);
+          c.classList.toggle('ring-2', isMatch);
+          c.classList.toggle('ring-primary', isMatch);
+          c.classList.toggle('border-outline-variant', !isMatch);
+        });
+      }
+
+      function updateArmPose(svgX, svgY, xVal, yVal, zVal) {
+        currentSvgX = svgX; currentSvgY = svgY; currentYVal = yVal;
+        const ex = 230 + (svgX - 230) * 0.45, ey = Math.min(svgY - 30, 200), wy = svgY - 26;
+        ['link-1', 'link-1-outline'].forEach((id) => {
+          const el = document.getElementById(id); el.setAttribute('x2', ex); el.setAttribute('y2', ey);
+        });
+        document.getElementById('joint-j3').setAttribute('cx', ex); document.getElementById('joint-j3').setAttribute('cy', ey);
+        ['link-2', 'link-2-outline'].forEach((id) => {
+          const el = document.getElementById(id); el.setAttribute('x1', ex); el.setAttribute('y1', ey); el.setAttribute('x2', svgX); el.setAttribute('y2', wy);
+        });
+        document.getElementById('joint-j4').setAttribute('cx', svgX); document.getElementById('joint-j4').setAttribute('cy', wy);
+        const l3 = document.getElementById('link-3'); l3.setAttribute('x1', svgX); l3.setAttribute('y1', wy); l3.setAttribute('x2', svgX); l3.setAttribute('y2', svgY);
+        document.getElementById('tcp-group').setAttribute('transform', `translate(${svgX}, ${svgY})`);
+
+        // Sync Top View SVG (X-Y)
+        const topX = Math.max(270, Math.min(590, 240 + (xVal - 220) * 0.85));
+        const topY = Math.max(95, Math.min(325, 210 + yVal * 0.55));
+        const topElX = 240 + (topX - 240) * 0.52;
+        const topElY = 210 + (topY - 210) * 0.45 - 12;
+        document.getElementById('top-arm-link1').setAttribute('x2', topElX);
+        document.getElementById('top-arm-link1').setAttribute('y2', topElY);
+        document.getElementById('top-arm-link2').setAttribute('x1', topElX);
+        document.getElementById('top-arm-link2').setAttribute('y1', topElY);
+        document.getElementById('top-arm-link2').setAttribute('x2', topX);
+        document.getElementById('top-arm-link2').setAttribute('y2', topY);
+        document.getElementById('top-elbow').setAttribute('cx', topElX);
+        document.getElementById('top-elbow').setAttribute('cy', topElY);
+        document.getElementById('top-collision-marker').setAttribute('cx', topX);
+        document.getElementById('top-collision-marker').setAttribute('cy', topY);
+        document.getElementById('top-tcp').setAttribute('cx', topX);
+        document.getElementById('top-tcp').setAttribute('cy', topY);
+
+        const coordsHtml = `<span class="text-error">X ${xVal.toFixed(1)}</span> · <span class="text-success">Y ${yVal.toFixed(1)}</span> · <span class="text-primary">Z ${zVal.toFixed(1)}</span> mm`;
+        document.getElementById('hud-tcp-coords').innerHTML = coordsHtml;
+        document.getElementById('tp-coords-readout').textContent = `X ${xVal.toFixed(1)} · Y ${yVal.toFixed(1)} · Z ${zVal.toFixed(1)} mm`;
+        document.getElementById('coord-x').textContent = xVal.toFixed(1);
+        document.getElementById('coord-y').textContent = yVal.toFixed(1);
+        document.getElementById('coord-z').textContent = zVal.toFixed(1);
+        updatePayloadStatus();
+        checkCollisionAndSafety(svgX, svgY, xVal, yVal);
+      }
+
+      function checkCollisionAndSafety(svgX, svgY, xVal, yVal) {
+        const colF = document.getElementById('collision-marker');
+        const colT = document.getElementById('top-collision-marker');
+        const safeF = document.getElementById('safety-zone-rect');
+        const safeT = document.getElementById('top-safety-zone-rect');
+        if (!colF || !colT) return;
+
+        const tipY = svgY + 26;
+        const scale = typeof currentPieceScale !== 'undefined' ? currentPieceScale : 1;
+        const pX = typeof currentPieceX !== 'undefined' ? currentPieceX : 490;
+        const pY = typeof currentPieceY !== 'undefined' ? currentPieceY : 0;
+        const shape = pieceShapeSelect ? pieceShapeSelect.value : 'square';
+        const halfW = (shape === 'rect' ? 24 : 13) * scale;
+        const halfY = (shape === 'rect' ? 22 : 25) * scale;
+        const pieceTopY = 292 - 26 * scale;
+
+        const hitTable = tipY >= 292;
+        const hitPiece = !hitTable && Math.abs(svgX - pX) <= halfW && tipY >= pieceTopY && Math.abs(yVal - pY) <= halfY;
+        const outSafety = svgX < 220 || svgX > 580 || svgY < 75 || Math.abs(yVal) > 155;
+
+        if (hitTable || hitPiece) {
+          colF.style.display = '';
+          colT.style.display = '';
+          colF.setAttribute('stroke', '#BA1A1A'); colF.setAttribute('fill', '#BA1A1A');
+          colT.setAttribute('stroke', '#BA1A1A'); colT.setAttribute('fill', '#BA1A1A');
+          safetyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-error-container text-on-error-container font-label text-label-sm';
+          safetyText.textContent = hitTable
+            ? (currentLang === 'es' ? '¡Colisión con mesa!' : 'Table collision!')
+            : (currentLang === 'es' ? '¡Colisión con pieza!' : 'Part collision!');
+        } else if (outSafety) {
+          colF.style.display = '';
+          colT.style.display = '';
+          colF.setAttribute('stroke', '#B45309'); colF.setAttribute('fill', '#B45309');
+          colT.setAttribute('stroke', '#B45309'); colT.setAttribute('fill', '#B45309');
+          if (safeF) safeF.setAttribute('stroke-width', '3');
+          if (safeT) safeT.setAttribute('stroke-width', '3');
+          safetyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm';
+          safetyText.textContent = currentLang === 'es' ? 'Fuera de área segura' : 'Outside safety zone';
+        } else {
+          colF.style.display = 'none';
+          colT.style.display = 'none';
+          if (safeF) safeF.setAttribute('stroke-width', '2');
+          if (safeT) safeT.setAttribute('stroke-width', '2');
+          if (!isPlaying && !freedriveOn) {
+            safetyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+            safetyText.textContent = i18n[currentLang].safeOk;
+          }
+        }
+      }
+
+      document.querySelectorAll('.wp-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const idx = Number(card.dataset.wpIndex);
+          const wp = waypoints[idx];
+          highlightWaypoint(idx);
+          updateArmPose(wp.svgX, wp.svgY, wp.x, wp.y, wp.z);
+        });
+      });
+
+      document.querySelectorAll('.cart-jog-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const a = btn.dataset.axis, d = Number(btn.dataset.delta);
+          if (a === 'x') currentSvgX = Math.max(260, Math.min(590, currentSvgX + d));
+          if (a === 'y') currentYVal = Math.max(-180, Math.min(180, currentYVal + d));
+          if (a === 'z') currentSvgY = Math.max(95, Math.min(310, currentSvgY - d));
+          updateArmPose(currentSvgX, currentSvgY, currentSvgX, currentYVal, Math.round(450 - currentSvgY));
+        });
+      });
+
+      // Joint Jog Sliders (Pro Mode)
+      document.querySelectorAll('#joint-jog-section input[type="range"]').forEach((slider, idx) => {
+        slider.addEventListener('input', () => {
+          const val = Number(slider.value);
+          if (idx === 0) currentYVal = val * 0.8;
+          if (idx === 1) currentSvgX = Math.max(260, Math.min(590, 340 + (val + 55) * 1.5));
+          if (idx === 2) currentSvgY = Math.max(95, Math.min(310, 185 + (val - 85) * 0.9));
+          updateArmPose(currentSvgX, currentSvgY, currentSvgX, currentYVal, Math.round(450 - currentSvgY));
+        });
+      });
+
+      sliderPayload.addEventListener('input', updatePayloadStatus);
+      cobotModel.addEventListener('change', updatePayloadStatus);
+
+      // Speed slider
+      const sliderSpeed = document.getElementById('slider-speed');
+      const speedVal = document.getElementById('speed-val');
+      function updateSpeedLabel() {
+        const pct = Number(sliderSpeed.value);
+        const mm = Math.round((pct / 100) * 240);
+        speedVal.textContent = `${mm} mm/s (${pct}%)`;
+      }
+      sliderSpeed.addEventListener('input', updateSpeedLabel);
+
+      // Play / Stop / Home Slow Cycle Simulation
+      let simTimer = null;
+      let isPlaying = false;
+      const btnPlay = document.getElementById('btn-play-sim');
+      const playIcon = document.getElementById('play-icon');
+      const playLabel = document.getElementById('play-label');
+
+      function stopSimulation(isEstop) {
+        if (simTimer) { clearInterval(simTimer); simTimer = null; }
+        isPlaying = false;
+        playIcon.textContent = 'play_arrow';
+        playLabel.textContent = i18n[currentLang].play;
+        if (isEstop) {
+          safetyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-error-container text-on-error-container font-label text-label-sm';
+          safetyText.textContent = currentLang === 'es' ? 'Parada activada' : 'E-Stop active';
+        } else {
+          safetyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+          safetyText.textContent = i18n[currentLang].safeOk;
+        }
+      }
+
+      btnPlay.addEventListener('click', () => {
+        if (isPlaying) { stopSimulation(false); return; }
+        activeTemplateSegments = null;
+        refreshProgramOutputs();
+        isPlaying = true;
+        playIcon.textContent = 'pause';
+        playLabel.textContent = i18n[currentLang].playPause;
+        safetyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+        safetyText.textContent = currentLang === 'es' ? 'Ciclo en marcha' : 'Cycle running';
+        const stepMs = Math.max(350, 1400 - Number(sliderSpeed.value) * 10);
+        simTimer = setInterval(() => {
+          const nextIdx = (activeWpIndex + 1) % waypoints.length;
+          const wp = waypoints[nextIdx];
+          highlightWaypoint(nextIdx);
+          updateArmPose(wp.svgX, wp.svgY, wp.x, wp.y, wp.z);
+        }, stepMs);
+      });
+
+      function triggerHomeSlow() {
+        stopSimulation(false);
+        sliderSpeed.value = 15;
+        updateSpeedLabel();
+        highlightWaypoint(0);
+        const wp = waypoints[0];
+        updateArmPose(wp.svgX, wp.svgY, wp.x, wp.y, wp.z);
+      }
+
+      document.getElementById('btn-stop-sim').addEventListener('click', () => stopSimulation(true));
+      document.getElementById('tp-btn-stop').addEventListener('click', () => stopSimulation(true));
+      document.getElementById('btn-home-safe').addEventListener('click', triggerHomeSlow);
+      document.getElementById('tp-btn-home').addEventListener('click', triggerHomeSlow);
+
+      // Freedrive, Sphere & Safety Zone toggles
+      let freedriveOn = false;
+      const btnFreedrive = document.getElementById('btn-freedrive');
+      const svgF = document.getElementById('cobot-svg'), svgT = document.getElementById('cobot-top-svg');
+      function svgPoint(svgEl, clientX, clientY) {
+        const rect = svgEl.getBoundingClientRect();
+        return {
+          x: 85 + ((clientX - rect.left) / rect.width) * 590,
+          y: 40 + ((clientY - rect.top) / rect.height) * 340
+        };
+      }
+
+      btnFreedrive.addEventListener('click', () => {
+        freedriveOn = !freedriveOn;
+        btnFreedrive.classList.toggle('bg-primary-tint', freedriveOn);
+        btnFreedrive.classList.toggle('border-primary', freedriveOn);
+        svgF.classList.toggle('cursor-grab', freedriveOn);
+        safetyText.textContent = freedriveOn
+          ? (currentLang === 'es' ? 'Freno libre activo' : 'Freedrive active')
+          : i18n[currentLang].safeOk;
+      });
+
+      svgF.addEventListener('click', (e) => {
+        if (!freedriveOn) return;
+        const pt = svgPoint(svgF, e.clientX, e.clientY);
+        const sx = Math.max(260, Math.min(590, pt.x));
+        const sy = Math.max(95, Math.min(310, pt.y));
+        updateArmPose(Math.round(sx), Math.round(sy), Math.round(sx), currentYVal, Math.round(450 - sy));
+      });
+
+      const sphereLayer = document.getElementById('reach-sphere-layer');
+      const btnSphere = document.getElementById('btn-toggle-sphere');
+      btnSphere.addEventListener('click', () => {
+        const hidden = sphereLayer.style.display === 'none';
+        sphereLayer.style.display = hidden ? '' : 'none';
+        btnSphere.classList.toggle('bg-primary-tint', hidden);
+      });
+
+      const safetyLayer = document.getElementById('safety-zone-layer');
+      const btnSafety = document.getElementById('btn-toggle-safety');
+      btnSafety.addEventListener('click', () => {
+        const hidden = safetyLayer.style.display === 'none';
+        safetyLayer.style.display = hidden ? '' : 'none';
+        btnSafety.classList.toggle('bg-primary-tint', hidden);
+      });
+
+      // Program helper buttons (Espera 1s, Sensor, Bucle x5) -> update Common & Native code
+      const extraFlags = { wait: false, sensor: true, loop: false };
+      const btnWait = document.getElementById('btn-add-wait');
+      const btnSensor = document.getElementById('btn-add-sensor');
+      const btnLoop = document.getElementById('btn-add-loop');
+      const brandSelect = document.getElementById('brand-export-select');
+      const commonOut = document.getElementById('common-code-output');
+      const brandOut = document.getElementById('brand-code-output');
+
+      let currentTcpZ = 145;
+      let activeTemplateSegments = null;
+      function toRobotCoords(seg) {
+        return {
+          rx: Math.round(220 + (seg.x - 240) / 0.85),
+          ry: Math.round((seg.y - 210) / 0.55)
+        };
+      }
+      function refreshProgramOutputs() {
+        const b = brandSelect.value;
+        const tcpM = (currentTcpZ / 1000).toFixed(3);
+
+        if (activeTemplateSegments && activeTemplateSegments.length >= 2) {
+          const irLines = [`SET_TCP(0, 0, ${currentTcpZ}, 0, 0, 0)`, 'SAFETY_BOX(X_MAX=600, V_MAX=250)'];
+          const urLines = ['def plantilla_contorno():', `  set_tcp(p[0, 0, ${tcpM}, 0, 0, 0])`];
+          const rapidLines = ['MODULE KoboContour', '  PROC main()'];
+          const fanucLines = ['/PROG KOBO_CONTOUR'];
+          const kukaLines = ['DEF KoboContour()'];
+
+          activeTemplateSegments.forEach((s, idx) => {
+            const { rx, ry } = toRobotCoords(s);
+            const xm = (rx / 1000).toFixed(3), ym = (ry / 1000).toFixed(3);
+            if (s.type === 'start') {
+              irLines.push(`MOVEJ(P1(${rx}, ${ry}, 180), v=120)`);
+              urLines.push(`  movej(p[${xm}, ${ym}, 0.180, 3.14, 0, 0], v=0.12)`);
+              rapidLines.push(`    MoveJ [[${rx},${ry},180],[1,0,0,0]], v100, z10, tPinza;`);
+              fanucLines.push(`${idx + 1}:  J P[1:(${rx},${ry},180)] 50% FINE ;`);
+              kukaLines.push(`  PTP {X ${rx}, Y ${ry}, Z 180}`);
+            } else if (s.type === 'line') {
+              irLines.push(`MOVEL(P${idx + 1}(${rx}, ${ry}, 165), v=80)`);
+              urLines.push(`  movel(p[${xm}, ${ym}, 0.165, 3.14, 0, 0], v=0.08)`);
+              rapidLines.push(`    MoveL [[${rx},${ry},165],[1,0,0,0]], v80, fine, tPinza;`);
+              fanucLines.push(`${idx + 1}:  L P[${idx + 1}:(${rx},${ry},165)] 80mm/sec FINE ;`);
+              kukaLines.push(`  LIN {X ${rx}, Y ${ry}, Z 165}`);
+            } else if (s.type === 'curve') {
+              const mrx = Math.round(220 + (s.cx - 240) / 0.85);
+              const mry = Math.round((s.cy - 210) / 0.55);
+              const mxm = (mrx / 1000).toFixed(3), mym = (mry / 1000).toFixed(3);
+              irLines.push(`MOVEC(MID(${mrx}, ${mry}, 165), END(${rx}, ${ry}, 165), v=60)`);
+              urLines.push(`  movec(p[${mxm}, ${mym}, 0.165, 3.14, 0, 0], p[${xm}, ${ym}, 0.165, 3.14, 0, 0], v=0.06)`);
+              rapidLines.push(`    MoveC [[${mrx},${mry},165],[1,0,0,0]], [[${rx},${ry},165],[1,0,0,0]], v60, z5, tPinza;`);
+              fanucLines.push(`${idx + 1}:  C P[${idx + 1}_M:(${mrx},${mry},165)] P[${idx + 1}:(${rx},${ry},165)] 60mm/sec FINE ;`);
+              kukaLines.push(`  CIRC {X ${mrx}, Y ${mry}, Z 165}, {X ${rx}, Y ${ry}, Z 165}`);
+            }
+          });
+          urLines.push('end');
+          rapidLines.push('  ENDPROC', 'ENDMODULE');
+          fanucLines.push('/END');
+          kukaLines.push('END');
+
+          commonOut.textContent = irLines.join('\n');
+          if (b === 'urscript') brandOut.textContent = urLines.join('\n');
+          else if (b === 'rapid') brandOut.textContent = rapidLines.join('\n');
+          else if (b === 'fanuc') brandOut.textContent = fanucLines.join('\n');
+          else brandOut.textContent = kukaLines.join('\n');
+          return;
+        }
+
+        const lines = [`SET_TCP(0, 0, ${currentTcpZ}, 0, 0, 0)`, 'SAFETY_BOX(X_MAX=600, V_MAX=250)'];
+        if (extraFlags.loop) lines.push('LOOP(5):');
+        lines.push('  MOVEJ(P1_Inicio, v=120)', '  MOVEL(P2_Aprox, v=120)');
+        if (extraFlags.sensor) lines.push('  WAIT_IN(PART_SENSOR, HIGH)');
+        lines.push('  MOVEL(P3_Recoger, v=80)', '  SET_OUT(GRIPPER_CLOSE)');
+        if (extraFlags.wait) lines.push('  WAIT(1.0s)');
+        lines.push('  MOVEL(P4_Soltar, v=120)');
+        commonOut.textContent = lines.join('\n');
+
+        if (b === 'urscript') {
+          brandOut.textContent = `def ciclo_pick_place():\n  set_tcp(p[0, 0, ${tcpM}, 0, 0, 0])\n${extraFlags.loop ? '  loop 5 times:\n' : ''}  movej(p[0.34, 0.0, 0.28, 3.14, 0, 0], v=0.12)\n  movel(p[0.43, 0.0, 0.31, 3.14, 0, 0], v=0.12)\n${extraFlags.sensor ? '  while not get_digital_in(0): sync() end\n' : ''}  movel(p[0.50, -0.04, 0.215, 3.14, 0, 0], v=0.08)\n  set_digital_out(0, True)\n${extraFlags.wait ? '  sleep(1.0)\n' : ''}  movel(p[0.545, 0.11, 0.16, 3.14, 0, 0], v=0.12)\nend`;
+        } else if (b === 'rapid') {
+          brandOut.textContent = `MODULE KoboCycle\n  PROC main()\n    MoveJ P1_Inicio, v100, z10, tPinza;\n    MoveL P2_Aprox, v100, fine, tPinza;\n${extraFlags.sensor ? '    WaitDI diPartSensor, 1;\n' : ''}    MoveL P3_Recoger, v80, fine, tPinza;\n    Set doGripper;\n${extraFlags.wait ? '    WaitTime 1.0;\n' : ''}    MoveL P4_Soltar, v100, fine, tPinza;\n  ENDPROC\nENDMODULE`;
+        } else if (b === 'fanuc') {
+          brandOut.textContent = `/PROG KOBO_CYCLE\n1:  J P[1:Inicio] 50% FINE ;\n2:  L P[2:Aprox] 120mm/sec FINE ;\n${extraFlags.sensor ? '3:  WAIT DI[1]=ON ;\n' : ''}4:  L P[3:Recoger] 80mm/sec FINE ;\n5:  DO[1]=ON ;\n${extraFlags.wait ? '6:  WAIT 1.00(sec) ;\n' : ''}7:  L P[4:Soltar] 120mm/sec FINE ;\n/END`;
+        } else {
+          brandOut.textContent = `DEF KoboCycle()\n  PTP P1_Inicio\n  LIN P2_Aprox\n${extraFlags.sensor ? '  WAIT FOR $IN[1]\n' : ''}  LIN P3_Recoger\n  $OUT[1] = TRUE\n${extraFlags.wait ? '  WAIT SEC 1.0\n' : ''}  LIN P4_Soltar\nEND`;
+        }
+      }
+
+      btnWait.addEventListener('click', () => { extraFlags.wait = !extraFlags.wait; btnWait.classList.toggle('bg-primary-tint', extraFlags.wait); refreshProgramOutputs(); });
+      btnSensor.addEventListener('click', () => { extraFlags.sensor = !extraFlags.sensor; btnSensor.classList.toggle('bg-primary-tint', extraFlags.sensor); refreshProgramOutputs(); });
+      btnLoop.addEventListener('click', () => { extraFlags.loop = !extraFlags.loop; btnLoop.classList.toggle('bg-primary-tint', extraFlags.loop); refreshProgramOutputs(); });
+      brandSelect.addEventListener('change', refreshProgramOutputs);
+
+      // Tool Selector (Pinza / Ventosa / Soldadura / Calibración)
+      const toolSelect = document.getElementById('tool-select');
+      const toolNameBadge = document.getElementById('tool-name-badge');
+      const tcpZVal = document.getElementById('tcp-z-val');
+      const toolShapeLayer = document.getElementById('tool-shape-layer');
+      const toolConfigs = {
+        gripper: { es: 'Pinza 2F-85', en: '2F-85 Gripper', z: 145, svg: '<rect x="-14" y="0" width="28" height="10" rx="2" fill="#2E3039" /><rect x="-13" y="10" width="5" height="16" rx="1" fill="#434655" /><rect x="8" y="10" width="5" height="16" rx="1" fill="#434655" />' },
+        vacuum: { es: 'Ventosa Vacío', en: 'Vacuum Cup', z: 110, svg: '<rect x="-6" y="0" width="12" height="14" rx="2" fill="#2E3039" /><path d="M -14 26 L -6 14 L 6 14 L 14 26 Z" fill="#0D9488" stroke="#1A1B23" stroke-width="1.2" />' },
+        weld: { es: 'Punta Soldadura', en: 'Welding Torch', z: 185, svg: '<rect x="-6" y="0" width="12" height="10" rx="2" fill="#2E3039" /><path d="M -4 10 L 6 24 L 0 26 L -6 10 Z" fill="#A73A00" />' },
+        probe: { es: 'Punta Calibración', en: 'Calibration Tip', z: 95, svg: '<rect x="-8" y="0" width="16" height="8" rx="2" fill="#2E3039" /><polygon points="-4,8 4,8 0,26" fill="#0037B0" />' }
+      };
+      toolSelect.addEventListener('change', () => {
+        const cfg = toolConfigs[toolSelect.value] || toolConfigs.gripper;
+        currentTcpZ = cfg.z;
+        toolNameBadge.textContent = cfg[currentLang];
+        tcpZVal.textContent = `+${cfg.z.toFixed(1)}`;
+        toolShapeLayer.innerHTML = cfg.svg;
+        refreshProgramOutputs();
+      });
+
+      // Workpiece shape (Cuadrada / Redonda / Rectangular) & position along table (synced in Front & Top views)
+      const pieceShapeSelect = document.getElementById('piece-shape-select');
+      const sliderPieceX = document.getElementById('slider-piece-x');
+      const sliderPieceY = document.getElementById('slider-piece-y');
+      const piecePosStatus = document.getElementById('piece-pos-status');
+      const workpieceGroup = document.getElementById('workpiece-group');
+      const topWorkpieceGroup = document.getElementById('top-workpiece-group');
+
+      const pieceShapes = {
+        square: '<rect x="-13" y="0" width="26" height="26" rx="3" fill="#B7C4FF" stroke="#0037B0" stroke-width="1.8" />',
+        circle: '<circle cx="0" cy="13" r="13" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.8" />',
+        rect: '<rect x="-24" y="4" width="48" height="22" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" />'
+      };
+      const topPieceShapes = {
+        square: '<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#B7C4FF" stroke="#0037B0" stroke-width="1.8" />',
+        circle: '<circle cx="0" cy="0" r="15" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.8" />',
+        rect: '<rect x="-24" y="-12" width="48" height="24" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" />'
+      };
+      pieceShapeSelect.addEventListener('change', () => {
+        workpieceGroup.innerHTML = pieceShapes[pieceShapeSelect.value] || pieceShapes.square;
+        topWorkpieceGroup.innerHTML = topPieceShapes[pieceShapeSelect.value] || topPieceShapes.square;
+      });
+
+      let currentPieceX = 490;
+      let currentPieceY = 0;
+      let currentPieceScale = 1.0;
+      const sliderPieceScale = document.getElementById('slider-piece-scale');
+      const pieceScaleVal = document.getElementById('piece-scale-val');
+      function setPiecePos(px, py = currentPieceY, ps = currentPieceScale) {
+        currentPieceX = Math.max(320, Math.min(600, Math.round(px)));
+        currentPieceY = Math.max(-180, Math.min(180, Math.round(py)));
+        currentPieceScale = Math.max(0.6, Math.min(2.4, Number(ps.toFixed(2))));
+        sliderPieceX.value = currentPieceX;
+        sliderPieceY.value = currentPieceY;
+        sliderPieceScale.value = currentPieceScale;
+        pieceScaleVal.textContent = `${Math.round(currentPieceScale * 100)}%`;
+        workpieceGroup.setAttribute('transform', `translate(${currentPieceX}, 292) scale(${currentPieceScale}) translate(0, -26)`);
+        const topPieceX = Math.round(240 + (currentPieceX - 230) * 0.85);
+        const topPieceY = Math.round(210 + currentPieceY * 0.55);
+        topWorkpieceGroup.setAttribute('transform', `translate(${topPieceX}, ${topPieceY}) scale(${currentPieceScale})`);
+        const isLimit = currentPieceX >= 570 || Math.abs(currentPieceY) >= 150;
+        piecePosStatus.className = isLimit ? 'text-warning font-medium' : 'text-primary font-medium';
+        piecePosStatus.textContent = isLimit
+          ? `X ${currentPieceX} · Y ${currentPieceY} mm · ${currentLang === 'es' ? 'Límite' : 'Limit'}`
+          : `X ${currentPieceX} · Y ${currentPieceY} mm · OK`;
+        checkCollisionAndSafety(currentSvgX, currentSvgY, currentSvgX, currentYVal);
+      }
+
+      sliderPieceX.addEventListener('input', () => setPiecePos(Number(sliderPieceX.value), currentPieceY, currentPieceScale));
+      sliderPieceY.addEventListener('input', () => setPiecePos(currentPieceX, Number(sliderPieceY.value), currentPieceScale));
+      sliderPieceScale.addEventListener('input', () => setPiecePos(currentPieceX, currentPieceY, Number(sliderPieceScale.value)));
+      document.getElementById('btn-piece-smaller').addEventListener('click', () => setPiecePos(currentPieceX, currentPieceY, currentPieceScale - 0.2));
+      document.getElementById('btn-piece-larger').addEventListener('click', () => setPiecePos(currentPieceX, currentPieceY, currentPieceScale + 0.2));
+      document.getElementById('btn-piece-closer').addEventListener('click', () => setPiecePos(currentPieceX - 25, currentPieceY, currentPieceScale));
+      document.getElementById('btn-piece-farther').addEventListener('click', () => setPiecePos(currentPieceX + 25, currentPieceY, currentPieceScale));
+      [workpieceGroup, topWorkpieceGroup].forEach((grp) => {
+        grp.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          setPiecePos(currentPieceX, currentPieceY, currentPieceScale + (e.deltaY < 0 ? 0.2 : -0.2));
+        }, { passive: false });
+      });
+
+      let draggingPieceFront = false;
+      let draggingPieceTop = false;
+      workpieceGroup.addEventListener('pointerdown', (e) => {
+        draggingPieceFront = true;
+        e.stopPropagation();
+        if (workpieceGroup.setPointerCapture) workpieceGroup.setPointerCapture(e.pointerId);
+      });
+      topWorkpieceGroup.addEventListener('pointerdown', (e) => {
+        draggingPieceTop = true;
+        e.stopPropagation();
+        if (topWorkpieceGroup.setPointerCapture) topWorkpieceGroup.setPointerCapture(e.pointerId);
+      });
+      topWorkpieceGroup.addEventListener('click', (e) => e.stopPropagation());
+      svgF.addEventListener('pointermove', (e) => {
+        if (!draggingPieceFront) return;
+        setPiecePos(svgPoint(svgF, e.clientX, e.clientY).x, currentPieceY, currentPieceScale);
+      });
+      svgT.addEventListener('pointermove', (e) => {
+        if (!draggingPieceTop) return;
+        const pt = svgPoint(svgT, e.clientX, e.clientY);
+        setPiecePos(230 + (pt.x - 240) / 0.85, (pt.y - 210) / 0.55, currentPieceScale);
+      });
+      window.addEventListener('pointerup', () => { draggingPieceFront = false; draggingPieceTop = false; });
+
+      // View mode (Frontal / Superior / Dividida)
+      const area = document.getElementById('viewport-canvas-area');
+      const vFront = document.getElementById('btn-view-front');
+      const vTop = document.getElementById('btn-view-top');
+      const vSplit = document.getElementById('btn-view-split');
+      function setViewButtons(activeBtn) {
+        [vFront, vTop, vSplit].forEach((b) => {
+          b.className = b === activeBtn
+            ? 'px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant'
+            : 'px-gutter-sm py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-sm';
+        });
+      }
+      vFront.addEventListener('click', () => {
+        setViewButtons(vFront);
+        area.className = 'relative bg-surface-container-lowest min-h-[420px] flex items-center justify-center p-0';
+        svgF.classList.remove('hidden'); svgT.classList.add('hidden');
+      });
+      vTop.addEventListener('click', () => {
+        setViewButtons(vTop);
+        area.className = 'relative bg-surface-container-lowest min-h-[420px] flex items-center justify-center p-0';
+        svgF.classList.add('hidden'); svgT.classList.remove('hidden');
+      });
+      vSplit.addEventListener('click', () => {
+        setViewButtons(vSplit);
+        area.className = 'relative bg-surface-container-lowest min-h-[340px] grid grid-cols-1 md:grid-cols-2 gap-0 items-stretch p-0';
+        svgF.classList.remove('hidden'); svgT.classList.remove('hidden');
+      });
+
+      // Learning vs Pro Mode + Credits & Home Hub
+      const btnModeLearn = document.getElementById('btn-mode-learn');
+      const btnModePro = document.getElementById('btn-mode-pro');
+      const navPendantBtn = document.getElementById('nav-btn-pendant');
+      const creditsPill = document.getElementById('credits-pill');
+      const homeCreditsBadge = document.getElementById('home-credits-badge');
+      let isProMode = false;
+      let proCredits = 12;
+
+      function updateCreditsUI() {
+        const crLabel = currentLang === 'es' ? 'créditos' : 'credits';
+        homeCreditsBadge.textContent = `${proCredits} ${crLabel}`;
+        if (isProMode) {
+          creditsPill.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-tint text-on-primary-tint font-mono text-mono-sm cursor-pointer';
+          creditsPill.textContent = `${proCredits} cr.`;
+        } else {
+          creditsPill.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-mono text-mono-sm cursor-pointer';
+          creditsPill.textContent = currentLang === 'es' ? 'Gratis' : 'Free';
+        }
+      }
+      creditsPill.addEventListener('click', () => document.querySelector('.app-nav-btn[data-view="home"]').click());
+
+      btnModeLearn.addEventListener('click', () => {
+        isProMode = false;
+        document.getElementById('joint-jog-section').classList.add('hidden');
+        navPendantBtn.hidden = true;
+        if (!views.pendant.hidden) {
+          document.querySelector('.app-nav-btn[data-view="sim"]').click();
+        }
+        btnModeLearn.className = 'px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant';
+        btnModePro.className = 'px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm';
+        updateCreditsUI();
+      });
+      btnModePro.addEventListener('click', () => {
+        isProMode = true;
+        document.getElementById('joint-jog-section').classList.remove('hidden');
+        navPendantBtn.hidden = false;
+        btnModePro.className = 'px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant';
+        btnModeLearn.className = 'px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm';
+        updateCreditsUI();
+      });
+
+      document.getElementById('btn-buy-10').addEventListener('click', () => { proCredits += 10; updateCreditsUI(); });
+      document.getElementById('btn-buy-50').addEventListener('click', () => { proCredits += 50; updateCreditsUI(); });
+      document.getElementById('btn-home-start-learn').addEventListener('click', () => {
+        btnModeLearn.click();
+        document.querySelector('.app-nav-btn[data-view="sim"]').click();
+      });
+      document.getElementById('btn-home-start-pro').addEventListener('click', () => {
+        btnModePro.click();
+        document.querySelector('.app-nav-btn[data-view="sim"]').click();
+      });
+      document.getElementById('btn-back-home').addEventListener('click', () => {
+        document.querySelector('.app-nav-btn[data-view="home"]').click();
+      });
+
+      const homeCobot = document.getElementById('home-cobot-select');
+      const homeTool = document.getElementById('home-tool-select');
+      const homePiece = document.getElementById('home-piece-select');
+      document.getElementById('btn-home-new-project').addEventListener('click', () => {
+        cobotModel.value = homeCobot.value;
+        toolSelect.value = homeTool.value;
+        pieceShapeSelect.value = homePiece.value;
+        cobotModel.dispatchEvent(new Event('change'));
+        toolSelect.dispatchEvent(new Event('change'));
+        pieceShapeSelect.dispatchEvent(new Event('change'));
+        document.querySelector('.app-nav-btn[data-view="sim"]').click();
+      });
+      document.querySelectorAll('.saved-proj-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.savedPreset;
+          if (p === 'pick') {
+            cobotModel.value = 'ur10e'; toolSelect.value = 'gripper'; pieceShapeSelect.value = 'square';
+            tplPreset.value = 'none';
+          } else {
+            cobotModel.value = 'fanuc'; toolSelect.value = 'weld'; pieceShapeSelect.value = 'rect';
+            tplPreset.value = 'rounded';
+          }
+          cobotModel.dispatchEvent(new Event('change'));
+          toolSelect.dispatchEvent(new Event('change'));
+          pieceShapeSelect.dispatchEvent(new Event('change'));
+          tplPreset.dispatchEvent(new Event('change'));
+          document.querySelector('.app-nav-btn[data-view="sim"]').click();
+        });
+      });
+      document.getElementById('btn-home-import').addEventListener('click', () => {
+        document.querySelector('.app-nav-btn[data-view="sim"]').click();
+        inputTplImport.click();
+      });
+
+      // Mando táctil Freedrive & Gripper
+      const tpFreedriveBtn = document.getElementById('tp-btn-freedrive');
+      tpFreedriveBtn.addEventListener('click', () => {
+        btnFreedrive.click();
+        tpFreedriveBtn.classList.toggle('bg-primary-tint', freedriveOn);
+        tpFreedriveBtn.classList.toggle('border-primary', freedriveOn);
+      });
+      let gripperClosed = false;
+      const tpGripperBtn = document.getElementById('tp-btn-gripper');
+      tpGripperBtn.addEventListener('click', () => {
+        gripperClosed = !gripperClosed;
+        tpGripperBtn.classList.toggle('bg-primary-tint', gripperClosed);
+        tpGripperBtn.classList.toggle('border-primary', gripperClosed);
+        tpGripperBtn.textContent = gripperClosed ? i18n[currentLang].tpGripperClose : i18n[currentLang].tpGripperOpen;
+      });
+
+      // Full Dark Mode Toggle
+      let isDark = false;
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        isDark = !isDark;
+        document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+        document.body.classList.toggle('dark-theme', isDark);
+      });
+
+      // Clickable subtitle -> jump to Exportar
+      document.getElementById('app-subtitle').addEventListener('click', () => {
+        document.querySelector('.app-nav-btn[data-view="export"]').click();
+      });
+
+      // Template Contour Builder (Nuevo proyecto + Guía de práctica + Recta/Curva + Atrás + Cerrar en P1)
+      const tplGuideLayer = document.getElementById('template-guide-layer');
+      const tplLayer = document.getElementById('template-contour-layer');
+      const tplPreset = document.getElementById('template-preset');
+      const btnTplNew = document.getElementById('btn-tpl-new');
+      const btnTplLine = document.getElementById('btn-tpl-line');
+      const btnTplCurve = document.getElementById('btn-tpl-curve');
+      const btnTplClose = document.getElementById('btn-tpl-close');
+      const btnTplUndo = document.getElementById('btn-tpl-undo');
+      const btnTplRun = document.getElementById('btn-tpl-run');
+      const btnTplImport = document.getElementById('input-tpl-import') ? document.getElementById('btn-tpl-import') : null;
+      const inputTplImport = document.getElementById('input-tpl-import');
+      const btnTplExport = document.getElementById('btn-tpl-export');
+      const tplStatus = document.getElementById('tpl-status');
+
+      const presetContours = {
+        none: [],
+        rounded: [
+          { type: 'start', x: 355, y: 135 },
+          { type: 'line', x: 500, y: 135 },
+          { type: 'curve', cx: 545, cy: 135, x: 545, y: 180 },
+          { type: 'line', x: 545, y: 245 },
+          { type: 'curve', cx: 545, cy: 290, x: 500, y: 290 },
+          { type: 'line', x: 355, y: 290 },
+          { type: 'curve', cx: 315, cy: 290, x: 315, y: 245 },
+          { type: 'line', x: 315, y: 180 },
+          { type: 'curve', cx: 315, cy: 135, x: 355, y: 135 }
+        ],
+        oval: [
+          { type: 'start', x: 350, y: 150 },
+          { type: 'line', x: 510, y: 150 },
+          { type: 'curve', cx: 575, cy: 210, x: 510, y: 270 },
+          { type: 'line', x: 350, y: 270 },
+          { type: 'curve', cx: 285, cy: 210, x: 350, y: 150 }
+        ]
+      };
+
+      let guideSegments = [];
+      let tplSegments = [];
+      let tplMode = 'line'; // 'line' | 'curve'
+      let pendingCurveMid = null;
+      let tplTimer = null;
+
+      function updateTplStatus(msg) {
+        if (msg) { tplStatus.textContent = msg; return; }
+        const count = Math.max(0, tplSegments.length - 1);
+        const closed = tplSegments.length > 2 &&
+          tplSegments[tplSegments.length - 1].x === tplSegments[0].x &&
+          tplSegments[tplSegments.length - 1].y === tplSegments[0].y;
+        if (currentLang === 'es') {
+          tplStatus.textContent = count === 0
+            ? (guideSegments.length ? 'Guía de práctica activa · Toca encima para calcar desde P1.' : 'Mesa vacía · Toca la Vista Superior para marcar P1 o elige una Guía de práctica.')
+            : `Tu trazo: ${count} tramos (${closed ? 'Cerrada en P1' : 'Abierta'}) · Pulsa ↶ Atrás si te equivocas.`;
+        } else {
+          tplStatus.textContent = count === 0
+            ? (guideSegments.length ? 'Practice guide active · Tap over it to trace from P1.' : 'Empty table · Tap Top View to mark P1 or choose a Practice Guide.')
+            : `Your path: ${count} segments (${closed ? 'Closed to P1' : 'Open'}) · Press ↶ Undo to step back.`;
+        }
+      }
+
+      function renderGuideContour() {
+        if (!guideSegments.length) { tplGuideLayer.innerHTML = ''; return; }
+        let d = '';
+        guideSegments.forEach((seg) => {
+          if (seg.type === 'start') d += `M ${seg.x} ${seg.y} `;
+          else if (seg.type === 'line') d += `L ${seg.x} ${seg.y} `;
+          else if (seg.type === 'curve') d += `Q ${seg.cx} ${seg.cy} ${seg.x} ${seg.y} `;
+        });
+        tplGuideLayer.innerHTML = `<path d="${d}" fill="none" stroke="#747686" stroke-opacity="0.55" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+
+      function renderTemplateContour() {
+        renderGuideContour();
+        if (!tplSegments.length) { tplLayer.innerHTML = ''; updateTplStatus(); return; }
+        let d = '';
+        let nodesSvg = '';
+        tplSegments.forEach((seg) => {
+          if (seg.type === 'start') {
+            d += `M ${seg.x} ${seg.y} `;
+            nodesSvg += `<circle cx="${seg.x}" cy="${seg.y}" r="6" fill="#15803D" stroke="#FFFFFF" stroke-width="2" />`;
+            nodesSvg += `<text x="${seg.x - 16}" y="${seg.y - 9}" fill="#15803D" font-family="Geist Mono, monospace" font-size="10" font-weight="700">P1</text>`;
+          } else if (seg.type === 'line') {
+            d += `L ${seg.x} ${seg.y} `;
+            nodesSvg += `<circle cx="${seg.x}" cy="${seg.y}" r="4.5" fill="#0037B0" stroke="#FFFFFF" stroke-width="1.5" />`;
+          } else if (seg.type === 'curve') {
+            d += `Q ${seg.cx} ${seg.cy} ${seg.x} ${seg.y} `;
+            nodesSvg += `<circle cx="${seg.cx}" cy="${seg.cy}" r="4" fill="#A73A00" stroke="#FFFFFF" stroke-width="1.5" />`;
+            nodesSvg += `<circle cx="${seg.x}" cy="${seg.y}" r="4.5" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1.5" />`;
+          }
+        });
+        if (pendingCurveMid) {
+          nodesSvg += `<circle cx="${pendingCurveMid.x}" cy="${pendingCurveMid.y}" r="6" fill="#A73A00" stroke="#FFFFFF" stroke-width="2" />`;
+        }
+        tplLayer.innerHTML = `<path d="${d}" fill="none" stroke="#0037B0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />${nodesSvg}`;
+        updateTplStatus();
+      }
+
+      function setTplMode(mode) {
+        tplMode = mode;
+        pendingCurveMid = null;
+        btnTplLine.className = mode === 'line'
+          ? 'px-gutter-sm py-gutter-xs rounded bg-primary-tint text-on-primary-tint border border-primary font-label text-label-sm'
+          : 'px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm';
+        btnTplCurve.className = mode === 'curve'
+          ? 'px-gutter-sm py-gutter-xs rounded bg-primary-tint text-on-primary-tint border border-primary font-label text-label-sm'
+          : 'px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm';
+        if (svgT.classList.contains('hidden')) vSplit.click();
+        renderTemplateContour();
+      }
+
+      btnTplLine.addEventListener('click', () => setTplMode('line'));
+      btnTplCurve.addEventListener('click', () => setTplMode('curve'));
+
+      btnTplNew.addEventListener('click', () => {
+        pendingCurveMid = null;
+        tplSegments = [];
+        guideSegments = [];
+        activeTemplateSegments = null;
+        refreshProgramOutputs();
+        tplPreset.value = 'none';
+        if (svgT.classList.contains('hidden')) vSplit.click();
+        renderTemplateContour();
+      });
+
+      tplPreset.addEventListener('change', () => {
+        pendingCurveMid = null;
+        guideSegments = JSON.parse(JSON.stringify(presetContours[tplPreset.value] || []));
+        if (svgT.classList.contains('hidden')) vSplit.click();
+        renderTemplateContour();
+      });
+
+      svgT.addEventListener('click', (e) => {
+        const pt = svgPoint(svgT, e.clientX, e.clientY);
+        const x = Math.max(150, Math.min(610, Math.round(pt.x)));
+        const y = Math.max(75, Math.min(345, Math.round(pt.y)));
+        if (tplSegments.length === 0) {
+          tplSegments.push({ type: 'start', x, y });
+          renderTemplateContour();
+          return;
+        }
+        if (tplMode === 'line') {
+          tplSegments.push({ type: 'line', x, y });
+          renderTemplateContour();
+        } else {
+          if (!pendingCurveMid) {
+            pendingCurveMid = { x, y };
+            renderTemplateContour();
+            updateTplStatus(currentLang === 'es'
+              ? 'Curva (paso 1/2): punto intermedio marcado. Ahora toca el punto final.'
+              : 'Curve (step 1/2): midpoint set. Now tap the end point.');
+          } else {
+            tplSegments.push({ type: 'curve', cx: pendingCurveMid.x, cy: pendingCurveMid.y, x, y });
+            pendingCurveMid = null;
+            renderTemplateContour();
+          }
+        }
+      });
+
+      btnTplClose.addEventListener('click', () => {
+        if (tplSegments.length < 2) return;
+        const p1 = tplSegments[0];
+        if (tplMode === 'curve' && pendingCurveMid) {
+          tplSegments.push({ type: 'curve', cx: pendingCurveMid.x, cy: pendingCurveMid.y, x: p1.x, y: p1.y });
+          pendingCurveMid = null;
+        } else {
+          tplSegments.push({ type: 'line', x: p1.x, y: p1.y });
+        }
+        renderTemplateContour();
+      });
+
+      btnTplUndo.addEventListener('click', () => {
+        if (pendingCurveMid) { pendingCurveMid = null; renderTemplateContour(); return; }
+        tplSegments.pop();
+        renderTemplateContour();
+      });
+
+      btnTplRun.addEventListener('click', () => {
+        const runSegs = tplSegments.length >= 2 ? tplSegments : guideSegments;
+        if (runSegs.length < 2) return;
+        stopSimulation(false);
+        if (tplTimer) { clearInterval(tplTimer); tplTimer = null; }
+        if (svgT.classList.contains('hidden')) vSplit.click();
+
+        activeTemplateSegments = JSON.parse(JSON.stringify(runSegs));
+        refreshProgramOutputs();
+
+        let idx = 0;
+        const stepMs = Math.max(300, 1100 - Number(sliderSpeed.value) * 8);
+        tplTimer = setInterval(() => {
+          const seg = runSegs[idx];
+          const rx = Math.max(260, Math.min(590, Math.round(220 + (seg.x - 240) / 0.85)));
+          const ry = Math.max(-180, Math.min(180, Math.round((seg.y - 210) / 0.55)));
+          updateArmPose(rx, 240, rx, ry, 165);
+          idx++;
+          if (idx >= runSegs.length) {
+            clearInterval(tplTimer);
+            tplTimer = null;
+          }
+        }, stepMs);
+      });
+
+      btnTplImport.addEventListener('click', () => inputTplImport.click());
+      inputTplImport.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = String(reader.result || '');
+            if (file.name.endsWith('.json')) {
+              const parsed = JSON.parse(text);
+              if (Array.isArray(parsed)) {
+                tplSegments = parsed;
+                tplPreset.value = 'custom';
+                if (svgT.classList.contains('hidden')) vSplit.click();
+                renderTemplateContour();
+              }
+            } else if (file.name.endsWith('.svg')) {
+              const matches = [...text.matchAll(/([MLQ])\s*([\d.]+)[\s,]+([\d.]+)(?:[\s,]+([\d.]+)[\s,]+([\d.]+))?/gi)];
+              const imported = [];
+              matches.forEach((m) => {
+                const cmd = m[1].toUpperCase();
+                if (cmd === 'M') imported.push({ type: 'start', x: Number(m[2]), y: Number(m[3]) });
+                if (cmd === 'L') imported.push({ type: 'line', x: Number(m[2]), y: Number(m[3]) });
+                if (cmd === 'Q' && m[4] && m[5]) imported.push({ type: 'curve', cx: Number(m[2]), cy: Number(m[3]), x: Number(m[4]), y: Number(m[5]) });
+              });
+              if (imported.length >= 2) {
+                tplSegments = imported;
+                tplPreset.value = 'custom';
+                if (svgT.classList.contains('hidden')) vSplit.click();
+                renderTemplateContour();
+              }
+            }
+          } catch (err) {
+            updateTplStatus(currentLang === 'es' ? 'Error al leer la plantilla.' : 'Could not read template.');
+          }
+        };
+        reader.readAsText(file);
+        inputTplImport.value = '';
+      });
+
+      btnTplExport.addEventListener('click', () => {
+        const payload = JSON.stringify(tplSegments);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload).catch(() => {});
+        }
+        updateTplStatus(currentLang === 'es'
+          ? `Plantilla copiada (${tplSegments.length} puntos en formato JSON).`
+          : `Template copied (${tplSegments.length} points in JSON format).`);
+      });
+
+      renderTemplateContour();
+    })();
+  </script>
+
+
+</body></html>
