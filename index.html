@@ -288,6 +288,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-gutter-xs">
                 <span data-i18n="tplStep3" class="font-label text-label-sm text-on-surface-variant">3. Probar:</span>
+                <button id="btn-carry-piece" type="button" data-i18n="carryPieceBtn" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Coger pieza</button>
                 <button id="btn-tpl-run" type="button" data-i18n="tplRun" class="px-gutter-sm py-gutter-xs rounded bg-primary text-on-primary font-label text-label-sm">Seguir plantilla</button>
                 <input id="input-tpl-import" type="file" accept=".json,.svg" class="hidden">
                 <button id="btn-tpl-import" type="button" data-i18n="tplImport" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">Importar (.json/.svg)</button>
@@ -693,7 +694,8 @@ end</pre>
           homeImportDesc: 'Carga una plantilla externa (.json o .svg) para calcar o simular el recorrido del cobot directamente.',
           homeImportBtn: 'Importar (.json / .svg) →',
           homeFeedbackText: '¿Probaste KoboStudio en clase o taller? Cuéntanos qué mejorarías en kobotstudio.feedback@gmail.com',
-          homeFeedbackBtn: 'Enviar feedback →'
+          homeFeedbackBtn: 'Enviar feedback →',
+          carryPieceBtn: 'Coger pieza'
         },
         en: {
           badge6: '6-Axis Universal', subtitle: 'EagleCelest Core · Program once · Export to any brand →',
@@ -754,7 +756,8 @@ end</pre>
           homeImportDesc: 'Load an external template (.json or .svg) to trace or simulate the cobot path directly.',
           homeImportBtn: 'Import (.json / .svg) →',
           homeFeedbackText: 'Tried KoboStudio in a classroom or workshop? Share your feedback at kobotstudio.feedback@gmail.com',
-          homeFeedbackBtn: 'Send feedback →'
+          homeFeedbackBtn: 'Send feedback →',
+          carryPieceBtn: 'Carry part'
         }
       };
 
@@ -845,6 +848,9 @@ end</pre>
         });
       }
 
+      let carryPieceOn = false;
+      let isHoldingPiece = false;
+
       function updateArmPose(svgX, svgY, xVal, yVal, zVal) {
         currentSvgX = svgX; currentSvgY = svgY; currentYVal = yVal;
         const ex = 230 + (svgX - 230) * 0.45, ey = Math.min(svgY - 30, 200), wy = svgY - 26;
@@ -877,6 +883,13 @@ end</pre>
         document.getElementById('top-tcp').setAttribute('cx', topX);
         document.getElementById('top-tcp').setAttribute('cy', topY);
 
+        if (isHoldingPiece) {
+          currentPieceX = Math.max(250, Math.min(600, Math.round(svgX)));
+          currentPieceY = Math.max(-180, Math.min(180, Math.round(yVal)));
+          workpieceGroup.setAttribute('transform', `translate(${svgX}, ${svgY + 26}) scale(${currentPieceScale})`);
+          topWorkpieceGroup.setAttribute('transform', `translate(${Math.round(topX)}, ${Math.round(topY)}) scale(${currentPieceScale})`);
+        }
+
         const coordsHtml = `<span class="text-error">X ${xVal.toFixed(1)}</span> · <span class="text-success">Y ${yVal.toFixed(1)}</span> · <span class="text-primary">Z ${zVal.toFixed(1)}</span> mm`;
         document.getElementById('hud-tcp-coords').innerHTML = coordsHtml;
         document.getElementById('tp-coords-readout').textContent = `X ${xVal.toFixed(1)} · Y ${yVal.toFixed(1)} · Z ${zVal.toFixed(1)} mm`;
@@ -904,7 +917,7 @@ end</pre>
         const pieceTopY = 292 - 26 * scale;
 
         const hitTable = tipY >= 292;
-        const hitPiece = !hitTable && Math.abs(svgX - pX) <= halfW && tipY >= pieceTopY && Math.abs(yVal - pY) <= halfY;
+        const hitPiece = !isHoldingPiece && !hitTable && Math.abs(svgX - pX) <= halfW && tipY >= pieceTopY && Math.abs(yVal - pY) <= halfY;
         const outSafety = svgX < 220 || svgX > 580 || svgY < 75 || Math.abs(yVal) > 155;
 
         if (hitTable || hitPiece) {
@@ -989,7 +1002,8 @@ end</pre>
 
       function stopSimulation(isEstop) {
         if (simTimer) { clearInterval(simTimer); simTimer = null; }
-        if (typeof tplTimer !== 'undefined' && tplTimer) { clearInterval(tplTimer); tplTimer = null; }
+        if (typeof tplTimer !== 'undefined' && tplTimer) { clearTimeout(tplTimer); tplTimer = null; }
+        isHoldingPiece = false;
         isPlaying = false;
         playIcon.textContent = 'play_arrow';
         playLabel.textContent = i18n[currentLang].play;
@@ -1019,6 +1033,13 @@ end</pre>
         simTimer = setInterval(() => {
           const nextIdx = (activeWpIndex + 1) % waypoints.length;
           const wp = waypoints[nextIdx];
+          const canCarry = toolSelect && (toolSelect.value === 'gripper' || toolSelect.value === 'vacuum');
+          if (canCarry && nextIdx === 2) isHoldingPiece = true;
+          if (nextIdx === 3 && isHoldingPiece) {
+            isHoldingPiece = false;
+            setPiecePos(wp.x, wp.y, currentPieceScale);
+          }
+          if (nextIdx === 0) isHoldingPiece = false;
           highlightWaypoint(nextIdx);
           updateArmPose(wp.svgX, wp.svgY, wp.x, wp.y, wp.z);
         }, stepMs);
@@ -1167,27 +1188,30 @@ end</pre>
           activeTemplateSegments.forEach((s, idx) => {
             const { rx, ry } = toRobotCoords(s);
             const xm = (rx / 1000).toFixed(3), ym = (ry / 1000).toFixed(3);
+            const pct = s.speed || 50;
+            const mm = Math.max(20, Math.round((pct / 100) * 240));
+            const ms = (mm / 1000).toFixed(2);
             if (s.type === 'start') {
-              irLines.push(`MOVEJ(P1(${rx}, ${ry}, 180), v=120)`);
-              urLines.push(`  movej(p[${xm}, ${ym}, 0.180, 3.14, 0, 0], v=0.12)`);
-              rapidLines.push(`    MoveJ [[${rx},${ry},180],[1,0,0,0]], v100, z10, tPinza;`);
-              fanucLines.push(`${idx + 1}:  J P[1:(${rx},${ry},180)] 50% FINE ;`);
-              kukaLines.push(`  PTP {X ${rx}, Y ${ry}, Z 180}`);
+              irLines.push(`MOVEJ(P1(${rx}, ${ry}, 180), v=${mm})`);
+              urLines.push(`  movej(p[${xm}, ${ym}, 0.180, 3.14, 0, 0], v=${ms})`);
+              rapidLines.push(`    MoveJ [[${rx},${ry},180],[1,0,0,0]], v${mm}, z10, tPinza;`);
+              fanucLines.push(`${idx + 1}:  J P[1:(${rx},${ry},180)] ${pct}% FINE ;`);
+              kukaLines.push(`  PTP {X ${rx}, Y ${ry}, Z 180} ; ${pct}%`);
             } else if (s.type === 'line') {
-              irLines.push(`MOVEL(P${idx + 1}(${rx}, ${ry}, 165), v=80)`);
-              urLines.push(`  movel(p[${xm}, ${ym}, 0.165, 3.14, 0, 0], v=0.08)`);
-              rapidLines.push(`    MoveL [[${rx},${ry},165],[1,0,0,0]], v80, fine, tPinza;`);
-              fanucLines.push(`${idx + 1}:  L P[${idx + 1}:(${rx},${ry},165)] 80mm/sec FINE ;`);
-              kukaLines.push(`  LIN {X ${rx}, Y ${ry}, Z 165}`);
+              irLines.push(`MOVEL(P${idx + 1}(${rx}, ${ry}, 165), v=${mm})`);
+              urLines.push(`  movel(p[${xm}, ${ym}, 0.165, 3.14, 0, 0], v=${ms})`);
+              rapidLines.push(`    MoveL [[${rx},${ry},165],[1,0,0,0]], v${mm}, fine, tPinza;`);
+              fanucLines.push(`${idx + 1}:  L P[${idx + 1}:(${rx},${ry},165)] ${mm}mm/sec FINE ;`);
+              kukaLines.push(`  LIN {X ${rx}, Y ${ry}, Z 165} ; ${mm}mm/s`);
             } else if (s.type === 'curve') {
               const mrx = Math.round(220 + (s.cx - 240) / 0.85);
               const mry = Math.round((s.cy - 210) / 0.55);
               const mxm = (mrx / 1000).toFixed(3), mym = (mry / 1000).toFixed(3);
-              irLines.push(`MOVEC(MID(${mrx}, ${mry}, 165), END(${rx}, ${ry}, 165), v=60)`);
-              urLines.push(`  movec(p[${mxm}, ${mym}, 0.165, 3.14, 0, 0], p[${xm}, ${ym}, 0.165, 3.14, 0, 0], v=0.06)`);
-              rapidLines.push(`    MoveC [[${mrx},${mry},165],[1,0,0,0]], [[${rx},${ry},165],[1,0,0,0]], v60, z5, tPinza;`);
-              fanucLines.push(`${idx + 1}:  C P[${idx + 1}_M:(${mrx},${mry},165)] P[${idx + 1}:(${rx},${ry},165)] 60mm/sec FINE ;`);
-              kukaLines.push(`  CIRC {X ${mrx}, Y ${mry}, Z 165}, {X ${rx}, Y ${ry}, Z 165}`);
+              irLines.push(`MOVEC(MID(${mrx}, ${mry}, 165), END(${rx}, ${ry}, 165), v=${mm})`);
+              urLines.push(`  movec(p[${mxm}, ${mym}, 0.165, 3.14, 0, 0], p[${xm}, ${ym}, 0.165, 3.14, 0, 0], v=${ms})`);
+              rapidLines.push(`    MoveC [[${mrx},${mry},165],[1,0,0,0]], [[${rx},${ry},165],[1,0,0,0]], v${mm}, z5, tPinza;`);
+              fanucLines.push(`${idx + 1}:  C P[${idx + 1}_M:(${mrx},${mry},165)] P[${idx + 1}:(${rx},${ry},165)] ${mm}mm/sec FINE ;`);
+              kukaLines.push(`  CIRC {X ${mrx}, Y ${mry}, Z 165}, {X ${rx}, Y ${ry}, Z 165} ; ${mm}mm/s`);
             }
           });
           urLines.push('end');
@@ -1245,6 +1269,16 @@ end</pre>
         toolNameBadge.textContent = cfg[currentLang];
         tcpZVal.textContent = `+${cfg.z.toFixed(1)}`;
         toolShapeLayer.innerHTML = cfg.svg;
+        const canCarry = toolSelect.value === 'gripper' || toolSelect.value === 'vacuum';
+        const carryBtn = document.getElementById('btn-carry-piece');
+        if (carryBtn) {
+          carryBtn.hidden = !canCarry;
+          if (!canCarry) {
+            carryPieceOn = false;
+            isHoldingPiece = false;
+            carryBtn.className = 'px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm';
+          }
+        }
         refreshProgramOutputs();
       });
 
@@ -1612,17 +1646,28 @@ end</pre>
         renderTemplateContour();
       });
 
+      const btnCarryPiece = document.getElementById('btn-carry-piece');
+      if (btnCarryPiece) {
+        btnCarryPiece.addEventListener('click', () => {
+          carryPieceOn = !carryPieceOn;
+          btnCarryPiece.className = carryPieceOn
+            ? 'px-gutter-sm py-gutter-xs rounded bg-primary-tint text-on-primary-tint border border-primary font-label text-label-sm'
+            : 'px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm';
+        });
+      }
+
       svgT.addEventListener('click', (e) => {
         const pt = svgPoint(svgT, e.clientX, e.clientY);
         const x = Math.max(150, Math.min(610, Math.round(pt.x)));
         const y = Math.max(75, Math.min(345, Math.round(pt.y)));
+        const segSpeed = Number(sliderSpeed.value);
         if (tplSegments.length === 0) {
-          tplSegments.push({ type: 'start', x, y });
+          tplSegments.push({ type: 'start', x, y, speed: segSpeed });
           renderTemplateContour();
           return;
         }
         if (tplMode === 'line') {
-          tplSegments.push({ type: 'line', x, y });
+          tplSegments.push({ type: 'line', x, y, speed: segSpeed });
           renderTemplateContour();
         } else {
           if (!pendingCurveMid) {
@@ -1632,7 +1677,7 @@ end</pre>
               ? 'Curva (paso 1/2): punto intermedio marcado. Ahora toca el punto final.'
               : 'Curve (step 1/2): midpoint set. Now tap the end point.');
           } else {
-            tplSegments.push({ type: 'curve', cx: pendingCurveMid.x, cy: pendingCurveMid.y, x, y });
+            tplSegments.push({ type: 'curve', cx: pendingCurveMid.x, cy: pendingCurveMid.y, x, y, speed: segSpeed });
             pendingCurveMid = null;
             renderTemplateContour();
           }
@@ -1642,11 +1687,12 @@ end</pre>
       btnTplClose.addEventListener('click', () => {
         if (tplSegments.length < 2) return;
         const p1 = tplSegments[0];
+        const segSpeed = Number(sliderSpeed.value);
         if (tplMode === 'curve' && pendingCurveMid) {
-          tplSegments.push({ type: 'curve', cx: pendingCurveMid.x, cy: pendingCurveMid.y, x: p1.x, y: p1.y });
+          tplSegments.push({ type: 'curve', cx: pendingCurveMid.x, cy: pendingCurveMid.y, x: p1.x, y: p1.y, speed: segSpeed });
           pendingCurveMid = null;
         } else {
-          tplSegments.push({ type: 'line', x: p1.x, y: p1.y });
+          tplSegments.push({ type: 'line', x: p1.x, y: p1.y, speed: segSpeed });
         }
         renderTemplateContour();
       });
@@ -1661,22 +1707,24 @@ end</pre>
         const runSegs = tplSegments.length >= 2 ? tplSegments : guideSegments;
         if (runSegs.length < 2) return;
         stopSimulation(false);
-        if (tplTimer) { clearInterval(tplTimer); tplTimer = null; }
+        if (tplTimer) { clearTimeout(tplTimer); tplTimer = null; }
         if (svgT.classList.contains('hidden')) vSplit.click();
 
         activeTemplateSegments = JSON.parse(JSON.stringify(runSegs));
         refreshProgramOutputs();
 
+        const defaultSpd = Number(sliderSpeed.value);
         const pathPoints = [];
-        let cur = { x: runSegs[0].x, y: runSegs[0].y };
+        let cur = { x: runSegs[0].x, y: runSegs[0].y, speed: runSegs[0].speed || defaultSpd };
         pathPoints.push(cur);
         for (let i = 1; i < runSegs.length; i++) {
           const seg = runSegs[i];
+          const segSpd = seg.speed || defaultSpd;
           if (seg.type === 'line') {
             const steps = 12;
             for (let s = 1; s <= steps; s++) {
               const t = s / steps;
-              pathPoints.push({ x: cur.x + (seg.x - cur.x) * t, y: cur.y + (seg.y - cur.y) * t });
+              pathPoints.push({ x: cur.x + (seg.x - cur.x) * t, y: cur.y + (seg.y - cur.y) * t, speed: segSpd });
             }
           } else if (seg.type === 'curve') {
             const steps = 18;
@@ -1684,27 +1732,38 @@ end</pre>
               const t = s / steps, u = 1 - t;
               pathPoints.push({
                 x: u * u * cur.x + 2 * u * t * seg.cx + t * t * seg.x,
-                y: u * u * cur.y + 2 * u * t * seg.cy + t * t * seg.y
+                y: u * u * cur.y + 2 * u * t * seg.cy + t * t * seg.y,
+                speed: segSpd
               });
             }
           }
-          cur = { x: seg.x, y: seg.y };
+          cur = { x: seg.x, y: seg.y, speed: segSpd };
         }
 
+        const canCarry = carryPieceOn && (toolSelect.value === 'gripper' || toolSelect.value === 'vacuum');
         let idx = 0;
-        const frameMs = Math.max(20, Math.round(75 - Number(sliderSpeed.value) * 0.55));
-        tplTimer = setInterval(() => {
+        function stepNext() {
           const pt = pathPoints[idx];
           const rx = Math.round(220 + (pt.x - 240) / 0.85);
           const ry = Math.round((pt.y - 210) / 0.55);
           const frontX = Math.max(250, Math.min(590, rx));
+          if (canCarry && idx === 0) isHoldingPiece = true;
+          if (canCarry && idx === pathPoints.length - 1) {
+            isHoldingPiece = false;
+            setPiecePos(frontX, ry, currentPieceScale);
+          }
+          sliderSpeed.value = pt.speed;
+          updateSpeedLabel();
           updateArmPose(frontX, 240, rx, ry, 165);
           idx++;
-          if (idx >= pathPoints.length) {
-            clearInterval(tplTimer);
+          if (idx < pathPoints.length) {
+            const delay = Math.max(18, Math.round(92 - pt.speed * 0.75));
+            tplTimer = setTimeout(stepNext, delay);
+          } else {
             tplTimer = null;
           }
-        }, frameMs);
+        }
+        stepNext();
       });
 
       btnTplImport.addEventListener('click', () => inputTplImport.click());
