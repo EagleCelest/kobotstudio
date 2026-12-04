@@ -860,8 +860,8 @@ end</pre>
         document.getElementById('tcp-group').setAttribute('transform', `translate(${svgX}, ${svgY})`);
 
         // Sync Top View SVG (X-Y)
-        const topX = Math.max(270, Math.min(590, 240 + (xVal - 220) * 0.85));
-        const topY = Math.max(95, Math.min(325, 210 + yVal * 0.55));
+        const topX = Math.max(180, Math.min(610, 240 + (xVal - 220) * 0.85));
+        const topY = Math.max(75, Math.min(345, 210 + yVal * 0.55));
         const topElX = 240 + (topX - 240) * 0.52;
         const topElY = 210 + (topY - 210) * 0.45 - 12;
         document.getElementById('top-arm-link1').setAttribute('x2', topElX);
@@ -989,6 +989,7 @@ end</pre>
 
       function stopSimulation(isEstop) {
         if (simTimer) { clearInterval(simTimer); simTimer = null; }
+        if (typeof tplTimer !== 'undefined' && tplTimer) { clearInterval(tplTimer); tplTimer = null; }
         isPlaying = false;
         playIcon.textContent = 'play_arrow';
         playLabel.textContent = i18n[currentLang].play;
@@ -1003,6 +1004,10 @@ end</pre>
 
       btnPlay.addEventListener('click', () => {
         if (isPlaying) { stopSimulation(false); return; }
+        if (typeof tplSegments !== 'undefined' && tplSegments.length >= 2) {
+          btnTplRun.click();
+          return;
+        }
         activeTemplateSegments = null;
         refreshProgramOutputs();
         isPlaying = true;
@@ -1045,23 +1050,75 @@ end</pre>
         };
       }
 
+      let draggingArmFront = false;
+      let draggingArmTop = false;
+      const topArmHandles = ['top-arm-link1', 'top-arm-link2', 'top-elbow', 'top-tcp']
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+
+      function moveArmFromFrontPointer(e) {
+        const pt = svgPoint(svgF, e.clientX, e.clientY);
+        const sx = Math.max(260, Math.min(590, pt.x));
+        const sy = Math.max(95, Math.min(310, pt.y));
+        updateArmPose(Math.round(sx), Math.round(sy), Math.round(sx), currentYVal, Math.round(450 - sy));
+      }
+
+      function moveArmFromTopPointer(e) {
+        const pt = svgPoint(svgT, e.clientX, e.clientY);
+        const tx = Math.max(180, Math.min(610, pt.x));
+        const ty = Math.max(75, Math.min(345, pt.y));
+        const rx = Math.round(220 + (tx - 240) / 0.85);
+        const ry = Math.round((ty - 210) / 0.55);
+        const frontX = Math.max(260, Math.min(590, rx));
+        updateArmPose(frontX, currentSvgY, rx, ry, Math.round(450 - currentSvgY));
+      }
+
       btnFreedrive.addEventListener('click', () => {
         freedriveOn = !freedriveOn;
         btnFreedrive.classList.toggle('bg-primary-tint', freedriveOn);
         btnFreedrive.classList.toggle('border-primary', freedriveOn);
         svgF.classList.toggle('cursor-grab', freedriveOn);
+        svgF.style.touchAction = freedriveOn ? 'none' : '';
+        topArmHandles.forEach((el) => {
+          el.style.touchAction = freedriveOn ? 'none' : '';
+          el.style.cursor = freedriveOn ? 'grab' : '';
+        });
         safetyText.textContent = freedriveOn
-          ? (currentLang === 'es' ? 'Freno libre activo' : 'Freedrive active')
+          ? (currentLang === 'es' ? 'Freno libre activo (arrastra el brazo)' : 'Freedrive active (drag the arm)')
           : i18n[currentLang].safeOk;
       });
 
-      svgF.addEventListener('click', (e) => {
+      svgF.addEventListener('pointerdown', (e) => {
         if (!freedriveOn) return;
-        const pt = svgPoint(svgF, e.clientX, e.clientY);
-        const sx = Math.max(260, Math.min(590, pt.x));
-        const sy = Math.max(95, Math.min(310, pt.y));
-        updateArmPose(Math.round(sx), Math.round(sy), Math.round(sx), currentYVal, Math.round(450 - sy));
+        draggingArmFront = true;
+        if (svgF.setPointerCapture) svgF.setPointerCapture(e.pointerId);
+        moveArmFromFrontPointer(e);
       });
+      svgF.addEventListener('pointermove', (e) => {
+        if (!freedriveOn || !draggingArmFront) return;
+        moveArmFromFrontPointer(e);
+      });
+      svgF.addEventListener('pointerup', () => { draggingArmFront = false; });
+      svgF.addEventListener('pointercancel', () => { draggingArmFront = false; });
+
+      topArmHandles.forEach((el) => {
+        el.addEventListener('pointerdown', (e) => {
+          if (!freedriveOn) return;
+          draggingArmTop = true;
+          e.stopPropagation();
+          if (svgT.setPointerCapture) svgT.setPointerCapture(e.pointerId);
+          moveArmFromTopPointer(e);
+        });
+        el.addEventListener('click', (e) => {
+          if (freedriveOn) e.stopPropagation();
+        });
+      });
+      svgT.addEventListener('pointermove', (e) => {
+        if (!freedriveOn || !draggingArmTop) return;
+        moveArmFromTopPointer(e);
+      });
+      svgT.addEventListener('pointerup', () => { draggingArmTop = false; });
+      svgT.addEventListener('pointercancel', () => { draggingArmTop = false; });
 
       const sphereLayer = document.getElementById('reach-sphere-layer');
       const btnSphere = document.getElementById('btn-toggle-sphere');
@@ -1610,19 +1667,44 @@ end</pre>
         activeTemplateSegments = JSON.parse(JSON.stringify(runSegs));
         refreshProgramOutputs();
 
+        const pathPoints = [];
+        let cur = { x: runSegs[0].x, y: runSegs[0].y };
+        pathPoints.push(cur);
+        for (let i = 1; i < runSegs.length; i++) {
+          const seg = runSegs[i];
+          if (seg.type === 'line') {
+            const steps = 12;
+            for (let s = 1; s <= steps; s++) {
+              const t = s / steps;
+              pathPoints.push({ x: cur.x + (seg.x - cur.x) * t, y: cur.y + (seg.y - cur.y) * t });
+            }
+          } else if (seg.type === 'curve') {
+            const steps = 18;
+            for (let s = 1; s <= steps; s++) {
+              const t = s / steps, u = 1 - t;
+              pathPoints.push({
+                x: u * u * cur.x + 2 * u * t * seg.cx + t * t * seg.x,
+                y: u * u * cur.y + 2 * u * t * seg.cy + t * t * seg.y
+              });
+            }
+          }
+          cur = { x: seg.x, y: seg.y };
+        }
+
         let idx = 0;
-        const stepMs = Math.max(300, 1100 - Number(sliderSpeed.value) * 8);
+        const frameMs = Math.max(20, Math.round(75 - Number(sliderSpeed.value) * 0.55));
         tplTimer = setInterval(() => {
-          const seg = runSegs[idx];
-          const rx = Math.max(260, Math.min(590, Math.round(220 + (seg.x - 240) / 0.85)));
-          const ry = Math.max(-180, Math.min(180, Math.round((seg.y - 210) / 0.55)));
-          updateArmPose(rx, 240, rx, ry, 165);
+          const pt = pathPoints[idx];
+          const rx = Math.round(220 + (pt.x - 240) / 0.85);
+          const ry = Math.round((pt.y - 210) / 0.55);
+          const frontX = Math.max(250, Math.min(590, rx));
+          updateArmPose(frontX, 240, rx, ry, 165);
           idx++;
-          if (idx >= runSegs.length) {
+          if (idx >= pathPoints.length) {
             clearInterval(tplTimer);
             tplTimer = null;
           }
-        }, stepMs);
+        }, frameMs);
       });
 
       btnTplImport.addEventListener('click', () => inputTplImport.click());
